@@ -6104,3 +6104,64 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
 .correction-item-row select,.correction-item-row input{width:100%;min-width:0}
 .audit-json{max-height:300px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-soft);font-size:.68rem;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:720px){.correction-form-grid{grid-template-columns:1fr}.correction-item-row{grid-template-columns:1fr 100px 34px}}
+
+/* Rekap laporan periodik */
+.report-period-toolbar{
+  display:grid;
+  grid-template-columns:minmax(180px,1.1fr) minmax(120px,.7fr) minmax(180px,1fr);
+  align-items:end;
+  gap:12px;
+  padding:13px;
+  margin:14px 0 8px;
+  border:1px solid var(--sipb-line,#DFE7EF);
+  border-radius:12px;
+  background:var(--sipb-surface-soft,#F8FAFC);
+}
+.report-period-toolbar label{
+  display:grid;
+  gap:6px;
+  color:var(--muted,#64748b);
+  font-size:12px;
+  font-weight:700;
+}
+.report-period-toolbar select{width:100%;margin:0}
+#reportSubperiodWrap[hidden]{display:none!important}
+.report-period-caption{
+  margin:8px 2px 12px;
+  color:var(--sipb-muted,#60758A);
+  font-size:12px;
+  font-weight:700;
+}
+.report-monthly-breakdown{
+  margin:18px 0 22px;
+  padding:14px;
+  border:1px solid var(--sipb-line,#DFE7EF);
+  border-radius:12px;
+  background:var(--sipb-card,#fff);
+}
+.report-monthly-breakdown .section-head{margin-bottom:8px}
+.report-monthly-breakdown .section-head h3{margin:0}
+.report-footnote{margin:8px 2px 0;color:var(--sipb-muted,#718096);font-size:11px}
+:root[data-theme="dark"] .report-period-toolbar,
+:root[data-theme="dark"] .report-monthly-breakdown{
+  background:#162330;border-color:#34495B;
+}
+:root[data-theme="dark"] .report-period-caption{color:#9fb0c3}
+@media(max-width:900px){
+  .report-period-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  .report-period-toolbar{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff!important}
+  .top,.report-period-toolbar,.report-period-caption,.report-filter-bar,.table-tools,.table-pagination,#reportPrint{display:none!important}
+  #app,.dashboard,.main,#content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .report-page,.report-monthly-breakdown{border:0!important;box-shadow:none!important;background:#fff!important;padding:0!important;margin:0 0 12px!important}
+  .report-page .section-head{margin-bottom:8px}
+  .report-page .table-wrap{overflow:visible!important}
+  .report-page tr.table-pagination-hidden{display:table-row!important}
+  .report-page table{width:100%!important;min-width:0!important;font-size:9px!important}
+  .report-page th,.report-page td{padding:4px!important;font-size:9px!important}
+  .report-monthly-breakdown{break-inside:avoid}
+}

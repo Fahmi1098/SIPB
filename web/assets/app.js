@@ -1051,6 +1051,60 @@ async function restoreSipbBackup(file){
 function reportTypeLabel(type){
   return type==='MASUK'?'Barang Masuk':type==='KELUAR'?'Barang Keluar':'Stock Opname';
 }
+const REPORT_MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function reportDateISO(date){
+  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+}
+function rebuildReportSubperiod(type,selected){
+  const select=$('reportSubperiod');
+  if(!select)return;
+  let label='Bulan',items=REPORT_MONTHS.map((name,i)=>({value:i+1,label:name}));
+  if(type==='quarterly'){
+    label='Triwulan';
+    items=[{value:1,label:'Triwulan I (Jan–Mar)'},{value:2,label:'Triwulan II (Apr–Jun)'},{value:3,label:'Triwulan III (Jul–Sep)'},{value:4,label:'Triwulan IV (Okt–Des)'}];
+  }else if(type==='semester'){
+    label='Semester';
+    items=[{value:1,label:'Semester I (Jan–Jun)'},{value:2,label:'Semester II (Jul–Des)'}];
+  }else if(type==='annual'){
+    label='Periode';
+    items=[{value:1,label:'Satu Tahun Penuh'}];
+  }
+  select.innerHTML=items.map(item=>'<option value="'+item.value+'">'+esc(item.label)+'</option>').join('');
+  const optionValues=items.map(item=>Number(item.value));
+  select.value=String(optionValues.includes(Number(selected))?Number(selected):items[0].value);
+  const wrap=$('reportSubperiodWrap');
+  if(wrap){
+    wrap.hidden=type==='annual';
+    const caption=wrap.querySelector('span');
+    if(caption)caption.textContent=label;
+  }
+}
+function updateLaporanPeriod(){
+  const now=new Date();
+  const type=$('reportPeriod')?.value||'monthly';
+  const year=Number($('reportYear')?.value)||now.getFullYear();
+  let selected=Number($('reportSubperiod')?.value)||0;
+  let startMonth=0,monthCount=12,periodLabel='Tahunan';
+  if(type==='monthly'){
+    if(selected<1||selected>12)selected=now.getMonth()+1;
+    startMonth=selected-1;monthCount=1;periodLabel=REPORT_MONTHS[startMonth];
+  }else if(type==='quarterly'){
+    if(selected<1||selected>4)selected=Math.floor(now.getMonth()/3)+1;
+    startMonth=(selected-1)*3;monthCount=3;periodLabel=['Triwulan I','Triwulan II','Triwulan III','Triwulan IV'][selected-1];
+  }else if(type==='semester'){
+    if(selected<1||selected>2)selected=now.getMonth()<6?1:2;
+    startMonth=(selected-1)*6;monthCount=6;periodLabel=selected===1?'Semester I':'Semester II';
+  }
+  rebuildReportSubperiod(type,selected||1);
+  const from=reportDateISO(new Date(year,startMonth,1));
+  const to=reportDateISO(new Date(year,startMonth+monthCount,0));
+  if($('reportFrom'))$('reportFrom').value=from;
+  if($('reportTo'))$('reportTo').value=to;
+  const caption='Periode aktif: '+periodLabel+' '+year+' ('+fmtDate(from)+' s.d. '+fmtDate(to)+')';
+  if($('reportPeriodCaption'))$('reportPeriodCaption').textContent=caption;
+  if($('reportPrintPeriod'))$('reportPrintPeriod').textContent=caption;
+  applyLaporanFilter();
+}
 async function laporanPage(){
   const [barang,masuk,keluar,opname,details]=await Promise.all([
     fetchAllSipbRows('barang','id,nama_barang,satuan,harga_terakhir,kategori:kategori_id(id,nama_kategori)'),
@@ -1107,12 +1161,18 @@ async function laporanPage(){
   ].filter(r=>r.date).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
   window.__sipbReportRows=rows;
   const categories=[...new Set(rows.map(r=>r.category))].sort((a,b)=>a.localeCompare(b,'id'));
-  const d=new Date(),first=new Date(d.getFullYear(),d.getMonth(),1),last=new Date(d.getFullYear(),d.getMonth()+1,0);
-  const iso=x=>x.toISOString().slice(0,10);
-  return '<section class="card page-card report-page"><div class="section-head"><div><span class="eyebrow">PELAPORAN</span><h2>Laporan Persediaan</h2><p>Rekap penerimaan, pengeluaran, dan penyesuaian stok berdasarkan periode.</p></div><span class="status-pill">'+rows.length+' mutasi</span></div>'+
-    '<div class="report-filter-bar"><label>Tanggal Awal<input id="reportFrom" type="date" value="'+iso(first)+'"></label><label>Tanggal Akhir<input id="reportTo" type="date" value="'+iso(last)+'"></label><label>Jenis<select id="reportType"><option value="">Semua jenis</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select></label><label>Kategori<select id="reportCategory"><option value="">Semua kategori</option>'+categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></label></div>'+
+  const d=new Date();
+  const currentYear=d.getFullYear(),currentMonth=d.getMonth()+1;
+  const years=[...new Set([currentYear,...rows.map(r=>Number(String(r.date).slice(0,4))).filter(y=>Number.isInteger(y)&&y>=2000&&y<=currentYear+1)])].sort((a,b)=>b-a);
+  const yearOptions=years.map(y=>'<option value="'+y+'" '+(y===currentYear?'selected':'')+'>'+y+'</option>').join('');
+  const monthOptions=REPORT_MONTHS.map((m,i)=>'<option value="'+(i+1)+'" '+(i+1===currentMonth?'selected':'')+'>'+m+'</option>').join('');
+  return '<section class="card page-card report-page"><div class="section-head"><div><span class="eyebrow">PELAPORAN</span><h2>Laporan Persediaan</h2><p id="reportPrintPeriod">Rekap penerimaan, pengeluaran, dan penyesuaian stok.</p></div><div class="kartu-head-actions"><span class="status-pill">'+rows.length+' mutasi</span><button class="ghost" type="button" id="reportPrint">Cetak Laporan</button></div></div>'+
+    '<div class="report-period-toolbar"><label>Jenis Rekap<select id="reportPeriod"><option value="monthly" selected>Bulanan</option><option value="quarterly">Triwulan</option><option value="semester">Semester</option><option value="annual">Tahunan</option></select></label><label>Tahun<select id="reportYear">'+yearOptions+'</select></label><label id="reportSubperiodWrap"><span>Bulan</span><select id="reportSubperiod">'+monthOptions+'</select></label></div>'+
+    '<div class="report-period-caption" id="reportPeriodCaption">Periode aktif: '+REPORT_MONTHS[currentMonth-1]+' '+currentYear+'</div>'+
+    '<div class="report-filter-bar"><label>Tanggal Awal<input id="reportFrom" type="date" value="'+reportDateISO(new Date(currentYear,currentMonth-1,1))+'"></label><label>Tanggal Akhir<input id="reportTo" type="date" value="'+reportDateISO(new Date(currentYear,currentMonth,0))+'"></label><label>Jenis Transaksi<select id="reportType"><option value="">Semua jenis</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select></label><label>Kategori<select id="reportCategory"><option value="">Semua kategori</option>'+categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></label></div>'+
     '<div class="report-summary-grid"><div class="kartu-summary"><small>Total Mutasi</small><strong id="reportTotal">0</strong></div><div class="kartu-summary"><small>Total Masuk</small><strong id="reportIn">0</strong></div><div class="kartu-summary"><small>Total Keluar</small><strong id="reportOut">0</strong></div><div class="kartu-summary"><small>Selisih Opname</small><strong id="reportAdj">0</strong></div><div class="kartu-summary"><small>Nilai Penerimaan</small><strong id="reportValue">Rp0</strong></div><div class="kartu-summary"><small>Nilai Pengeluaran / HPP</small><strong id="reportOutValue">Rp0</strong></div></div>'+
     '<div id="reportFifoWarning" class="alert-box" style="display:none"></div>'+
+    '<section class="report-monthly-breakdown"><div class="section-head"><div><h3>Ringkasan per Bulan</h3><p>Perbandingan jumlah dan nilai mutasi pada setiap bulan dalam periode terpilih.</p></div></div><div class="table-wrap"><table id="laporanPeriodikTable"><thead><tr><th>Bulan</th><th>Jumlah Masuk</th><th>Nilai Masuk</th><th>Jumlah Keluar</th><th>HPP Keluar</th><th>Selisih Opname</th></tr></thead><tbody><tr><td colspan="6">Memuat rekap...</td></tr></tbody></table></div><p class="report-footnote">* Nilai HPP belum mencakup transaksi yang alokasi FIFO-nya belum lengkap.</p></section>'+
     '<div class="table-wrap"><table id="laporanTable"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Barang</th><th>Kategori</th><th>Jumlah</th><th>Satuan</th><th>Nilai Masuk / Keluar</th><th>Pihak</th><th>Tujuan</th><th>Keterangan</th></tr></thead><tbody></tbody></table></div></section>';
 }
 function applyLaporanFilter(){
@@ -1145,6 +1205,49 @@ function applyLaporanFilter(){
       ?missingFifo+' transaksi keluar belum memiliki alokasi FIFO lengkap. Nilainya tidak ditebak dari harga terakhir; periksa Kartu Persediaan atau lakukan rekonsiliasi FIFO.'
       :'';
   }
+  const monthlyBuckets=new Map();
+  if(from&&to&&/^\d{4}-\d{2}-\d{2}$/.test(from)&&/^\d{4}-\d{2}-\d{2}$/.test(to)){
+    const first=new Date(Number(from.slice(0,4)),Number(from.slice(5,7))-1,1);
+    const last=new Date(Number(to.slice(0,4)),Number(to.slice(5,7))-1,1);
+    let cursor=new Date(first),guard=0;
+    while(cursor<=last&&guard<120){
+      const key=cursor.getFullYear()+'-'+String(cursor.getMonth()+1).padStart(2,'0');
+      monthlyBuckets.set(key,{inQty:0,inValue:0,outQty:0,outValue:0,adjustment:0,missingFifo:0});
+      cursor.setMonth(cursor.getMonth()+1);guard++;
+    }
+  }
+  rows.forEach(r=>{
+    const key=String(r.date).slice(0,7);
+    const bucket=monthlyBuckets.get(key);
+    if(!bucket)return;
+    if(r.type==='MASUK'){bucket.inQty+=r.qty;bucket.inValue+=Number(r.value)||0}
+    else if(r.type==='KELUAR'){
+      bucket.outQty+=r.qty;
+      if(r.value===null||r.value===undefined)bucket.missingFifo++;
+      else bucket.outValue+=Number(r.value)||0;
+    }else if(r.type==='OPNAME')bucket.adjustment+=r.qty;
+  });
+  const monthlyBody=[...monthlyBuckets.entries()].map(([key,b])=>{
+    const [year,month]=key.split('-').map(Number);
+    const monthLabel=new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(new Date(year,month-1,1));
+    return '<tr><td>'+esc(monthLabel)+'</td><td>'+formatAngka(b.inQty)+'</td><td>'+rupiah(b.inValue)+'</td><td>'+formatAngka(b.outQty)+'</td><td>'+rupiah(b.outValue)+(b.missingFifo?'*':'')+'</td><td>'+(b.adjustment>0?'+':'')+formatAngka(b.adjustment)+'</td></tr>';
+  }).join('');
+  const monthlyTable=$('laporanPeriodikTable');
+  const monthlyTableBody=monthlyTable?.tBodies?.[0];
+  if(monthlyTableBody){
+    monthlyTableBody.innerHTML=monthlyBody||emptyRow(6);
+    monthlyTable.dataset.page='1';
+    monthlyTable.refreshPagination?.();
+  }
+  const periodText=from&&to?fmtDate(from)+' s.d. '+fmtDate(to):'Rentang tanggal tidak ditentukan';
+  const mode=$('reportPeriod')?.selectedOptions?.[0]?.textContent||'Periode';
+  const subperiod=$('reportSubperiod')?.selectedOptions?.[0]?.textContent||'';
+  const year=$('reportYear')?.value||'';
+  const periodDescription=(mode==='Tahunan'?mode+' '+year:[subperiod,year].filter(Boolean).join(' '));
+  const transactionFilter=$('reportType')?.selectedOptions?.[0]?.textContent||'Semua jenis';
+  const categoryFilter=$('reportCategory')?.selectedOptions?.[0]?.textContent||'Semua kategori';
+  if($('reportPeriodCaption'))$('reportPeriodCaption').textContent='Periode aktif: '+periodDescription+' ('+periodText+')';
+  if($('reportPrintPeriod'))$('reportPrintPeriod').textContent='Periode laporan: '+periodDescription+' ('+periodText+'). Jenis transaksi: '+transactionFilter+'. Kategori: '+categoryFilter+'.';
   $('content')?.querySelector('.report-page .status-pill')?.replaceChildren(document.createTextNode(rows.length+' mutasi'));
   const table=$('laporanTable');
   if(table){table.dataset.page='1';table.refreshPagination?.()}
@@ -1714,8 +1817,16 @@ function renderDashboardCharts(){
 
 function bind(page){
   if(page==='laporan'){
-    ['reportFrom','reportTo','reportType','reportCategory'].forEach(id=>$(id)?.addEventListener('change',applyLaporanFilter));
-    applyLaporanFilter();
+    ['reportType','reportCategory','reportFrom','reportTo'].forEach(id=>$(id)?.addEventListener('change',applyLaporanFilter));
+    $('reportPeriod')?.addEventListener('change',()=>{
+      const now=new Date(),type=$('reportPeriod').value;
+      const value=type==='monthly'?now.getMonth()+1:type==='quarterly'?Math.floor(now.getMonth()/3)+1:type==='semester'?(now.getMonth()<6?1:2):1;
+      if($('reportSubperiod'))$('reportSubperiod').value=String(value);
+      updateLaporanPeriod();
+    });
+    ['reportYear','reportSubperiod'].forEach(id=>$(id)?.addEventListener('change',updateLaporanPeriod));
+    $('reportPrint')?.addEventListener('click',()=>window.print());
+    updateLaporanPeriod();
   }
   if(page==='backup'){
     $('downloadBackup')?.addEventListener('click',createSipbBackup);
