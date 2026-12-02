@@ -1235,8 +1235,14 @@ function applyLaporanFilter(){
   const monthlyTableBody=$('laporanPeriodikTable')?.tBodies?.[0];
   if(monthlyTableBody)monthlyTableBody.innerHTML=monthlyBody||emptyRow(6);
   const periodText=from&&to?fmtDate(from)+' s.d. '+fmtDate(to):'Rentang tanggal tidak ditentukan';
-  if($('reportPeriodCaption'))$('reportPeriodCaption').textContent='Periode aktif: '+periodText;
-  if($('reportPrintPeriod'))$('reportPrintPeriod').textContent='Periode laporan: '+periodText;
+  const mode=$('reportPeriod')?.selectedOptions?.[0]?.textContent||'Periode';
+  const subperiod=$('reportSubperiod')?.selectedOptions?.[0]?.textContent||'';
+  const year=$('reportYear')?.value||'';
+  const periodDescription=(mode==='Tahunan'?mode+' '+year:[subperiod,year].filter(Boolean).join(' '));
+  const transactionFilter=$('reportType')?.selectedOptions?.[0]?.textContent||'Semua jenis';
+  const categoryFilter=$('reportCategory')?.selectedOptions?.[0]?.textContent||'Semua kategori';
+  if($('reportPeriodCaption'))$('reportPeriodCaption').textContent='Periode aktif: '+periodDescription+' ('+periodText+')';
+  if($('reportPrintPeriod'))$('reportPrintPeriod').textContent='Periode laporan: '+periodDescription+' ('+periodText+'). Jenis transaksi: '+transactionFilter+'. Kategori: '+categoryFilter+'.';
   $('content')?.querySelector('.report-page .status-pill')?.replaceChildren(document.createTextNode(rows.length+' mutasi'));
   const table=$('laporanTable');
   if(table){table.dataset.page='1';table.refreshPagination?.()}
