@@ -6160,6 +6160,7 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
   .report-page,.report-monthly-breakdown{border:0!important;box-shadow:none!important;background:#fff!important;padding:0!important;margin:0 0 12px!important}
   .report-page .section-head{margin-bottom:8px}
   .report-page .table-wrap{overflow:visible!important}
+  .report-page tr.table-pagination-hidden{display:table-row!important}
   .report-page table{width:100%!important;min-width:0!important;font-size:9px!important}
   .report-page th,.report-page td{padding:4px!important;font-size:9px!important}
   .report-monthly-breakdown{break-inside:avoid}
