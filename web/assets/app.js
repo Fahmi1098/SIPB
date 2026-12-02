@@ -1232,8 +1232,13 @@ function applyLaporanFilter(){
     const monthLabel=new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(new Date(year,month-1,1));
     return '<tr><td>'+esc(monthLabel)+'</td><td>'+formatAngka(b.inQty)+'</td><td>'+rupiah(b.inValue)+'</td><td>'+formatAngka(b.outQty)+'</td><td>'+rupiah(b.outValue)+(b.missingFifo?'*':'')+'</td><td>'+(b.adjustment>0?'+':'')+formatAngka(b.adjustment)+'</td></tr>';
   }).join('');
-  const monthlyTableBody=$('laporanPeriodikTable')?.tBodies?.[0];
-  if(monthlyTableBody)monthlyTableBody.innerHTML=monthlyBody||emptyRow(6);
+  const monthlyTable=$('laporanPeriodikTable');
+  const monthlyTableBody=monthlyTable?.tBodies?.[0];
+  if(monthlyTableBody){
+    monthlyTableBody.innerHTML=monthlyBody||emptyRow(6);
+    monthlyTable.dataset.page='1';
+    monthlyTable.refreshPagination?.();
+  }
   const periodText=from&&to?fmtDate(from)+' s.d. '+fmtDate(to):'Rentang tanggal tidak ditentukan';
   const mode=$('reportPeriod')?.selectedOptions?.[0]?.textContent||'Periode';
   const subperiod=$('reportSubperiod')?.selectedOptions?.[0]?.textContent||'';
