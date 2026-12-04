@@ -119,20 +119,44 @@
         .status{display:inline-block;padding:2px 7px;border:1px solid #777;border-radius:3px;font-size:10pt;font-weight:700;margin-bottom:6px}
         .form-label{font-weight:700}
         .sheet p.made{text-align:left;margin-left:0;margin-right:auto}
-        .sheet.bend29-landscape{width:297mm;min-height:210mm;padding:10mm 16mm 12mm 16mm;page:bend29}
+        .sheet.bend29-landscape{width:297mm;min-height:210mm;padding:6mm 12mm 6mm 12mm;page:bend29}
+        .sheet.bend29-landscape .kop{margin-bottom:3px}
+        .sheet.bend29-landscape .logo{width:1.45cm}
+        .sheet.bend29-landscape .kop-text h4{font-size:9pt}
+        .sheet.bend29-landscape .kop-text h3{font-size:12pt}
+        .sheet.bend29-landscape .kop-text h2{font-size:10pt}
+        .sheet.bend29-landscape .kop .alamat{font-size:8pt;line-height:1.1;margin-top:2px}
+        .sheet.bend29-landscape .line{border-bottom-width:2px;margin:3px 0 6px}
         .sheet.bend29-landscape .bend-head{width:100%}
+        .bend29-document{break-inside:avoid;page-break-inside:avoid}
         .bend-made{width:max-content;max-width:100%;margin-left:auto;text-align:left}
-        .bend-head{width:100%;border-collapse:collapse;margin-bottom:8px}
-        .bend-head td{vertical-align:top;font-size:11pt}
-        .bend-title{font-size:13pt;font-weight:700;line-height:1.2}
-        .bend-subtitle{font-size:12pt;font-weight:700;text-transform:uppercase}
+        .bend-head{width:100%;border-collapse:collapse;margin-bottom:4px}
+        .bend-head td{vertical-align:top;font-size:9.5pt}
+        .bend-title{font-size:11pt;font-weight:700;line-height:1.15}
+        .bend-subtitle{font-size:10pt;font-weight:700;text-transform:uppercase}
         .bend-model{width:30%;border-collapse:collapse;margin-left:auto}
-        .bend-model td,.bend-model th{border:1px solid #111;padding:5px 6px;font-size:10.5pt}
+        .bend-model td,.bend-model th{border:1px solid #111;padding:3px 4px;font-size:8.5pt}
         .bend-model th{text-align:center}
         .bend-model td:first-child{width:38%}
-        .bend-meta{width:100%;border-collapse:collapse;margin-top:7px}
-        .bend-meta td{padding:1px 0;font-size:11pt}
+        .bend-meta{width:100%;border-collapse:collapse;margin-top:3px}
+        .bend-meta td{padding:0;font-size:9pt}
         .bend-meta td:first-child{width:20%}.bend-meta td:nth-child(2){width:2%}.bend-meta td:nth-child(3){width:78%}
+        .bend29-landscape .data{margin:5px 0 5px}
+        .bend29-landscape .data th,.bend29-landscape .data td{padding:3px 4px;font-size:8.5pt;line-height:1.15}
+        .bend29-tail{break-inside:avoid;page-break-inside:avoid;margin-top:2px}
+        .bend29-tail .small{font-size:8.5pt;line-height:1.2;margin:3px 0}
+        .bend29-tail .tail-meta{width:100%;border-collapse:collapse;margin-top:4px}
+        .bend29-tail .tail-meta td{width:50%;font-size:9pt;vertical-align:top}
+        .bend29-sign{width:100%;border-collapse:collapse;margin-top:5px;text-align:center}
+        .bend29-sign td{width:33.333%;border:0;vertical-align:top;font-size:9pt;line-height:1.2}
+        .bend29-sign .sign-space{height:28px}
+        .bast-parties{font-size:11pt;line-height:1.4;margin:0 0 9px 22px;padding:0}
+        .bast-parties li{padding-left:4px;margin-bottom:4px}
+        .bast-closing{break-inside:avoid;page-break-inside:avoid}
+        .bast-closing .made{font-size:10.5pt;margin:8px 0 0}
+        .bast-closing .sign{margin-top:8px}
+        .bast-closing .sign td{font-size:10pt}
+        .bast-closing .space-sm{height:36px}
         .made{font-size:11pt;text-align:right;margin:18px 0 0}
         .small{font-size:10pt}
         .terbilang{text-transform:capitalize}
@@ -140,7 +164,7 @@
           body{background:#fff}
           .sheet,.sheet.landscape,.sheet.folio,.sheet.bend29-landscape{margin:0;box-shadow:none;width:100%;min-height:0}
           .sheet + .sheet{break-before:page;page-break-before:always}
-          .signature-group,.signature-group .sign{break-inside:avoid!important;page-break-inside:avoid!important}
+          .signature-group,.signature-group .sign,.bast-closing,.bend29-document,.bend29-tail{break-inside:avoid!important;page-break-inside:avoid!important}
           .data tr{break-inside:avoid;page-break-inside:avoid}
           .toolbar{display:none}
         }
@@ -322,53 +346,54 @@
 
 
       const bastRegular=regular.length?`<section class="sheet">${kop()}
-        <div class="title">BERITA ACARA</div>
-        <div class="title no-underline" style="font-size:12pt;margin-top:-8px;margin-bottom:4px">SERAH TERIMA BARANG</div>
+        <div class="title">BERITA ACARA SERAH TERIMA BARANG</div>
         <div class="doc-number">NOMOR : ${no}/BAST/UPTD.PPD.MLP/${new Date(head.tanggal_keluar).getFullYear()}</div>
         ${statusMark}
-        <p>${dateFormalBAST(head.tanggal_keluar)}, telah dilaksanakan serah terima barang habis pakai untuk <b>${esc(head.tujuan_ruangan||'Umum')}</b>. Para pihak yang melaksanakan serah terima adalah sebagai berikut:</p>
-        <ol style="font-size:12pt;line-height:1.5;margin:0 0 12px 22px;padding:0">
-          <li style="padding-left:5px;margin-bottom:6px"><b>${esc(from)}</b>, selaku Pengurus Barang, selanjutnya disebut <b>Yang Menyerahkan</b>.</li>
-          <li style="padding-left:5px;margin-bottom:6px"><b>${esc(receiver)}</b>, selaku penerima barang, selanjutnya disebut <b>Yang Menerima</b>.</li>
+        <p>${dateFormalBAST(head.tanggal_keluar)} bertempat di UPTD Pengelolaan Pendapatan Daerah Malingping, telah dilaksanakan serah terima barang antara:</p>
+        <ol class="bast-parties">
+          <li><b>${esc(from)}</b>, NIP. ${esc(head.penyerah_nip||'-')}, dalam hal ini bertindak selaku Pengurus Barang pada UPTD Pengelolaan Pendapatan Daerah Malingping, yang menyerahkan barang.</li>
+          <li><b>${esc(receiver)}</b>, NIP. ${esc(head.penerima_nip||'-')}, dalam hal ini bertindak selaku penerima barang untuk ruangan <b>${esc(head.tujuan_ruangan||'Umum')}</b>.</li>
         </ol>
-        <p>Adapun barang yang diserahterimakan adalah sebagai berikut:</p>
+        <p>Pengurus Barang menyerahkan dan penerima barang menerima barang dengan rincian sebagai berikut:</p>
         <table class="data"><thead><tr><th style="width:7%">NO</th><th>NAMA BARANG</th><th>MEREK / TIPE</th><th style="width:13%">JUMLAH</th><th style="width:13%">SATUAN</th><th>KETERANGAN</th></tr></thead>
         <tbody>${rows(regular)}</tbody></table>
-        <p>Barang tersebut telah diterima dalam keadaan baik dan selanjutnya menjadi tanggung jawab penerima sesuai peruntukannya. Berita Acara Serah Terima Barang ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
-        <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
-        <div class="signature-group"><table class="sign"><tr><td>Yang Menerima,</td><td>Yang Menyerahkan,</td></tr>
-        <tr><td class="space"></td><td class="space"></td></tr>
-        <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
-        <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table>
-        <table class="sign" style="width:50%;margin:12px auto 0"><tr><td>Mengetahui/Mengesahkan,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td></tr>
-        <tr><td class="space-sm"></td></tr>
-        <tr><td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table></div>
+        <div class="bast-closing">
+          <p>Barang sebagaimana tercantum dalam daftar di atas telah diserahterimakan sesuai jumlah dan satuan yang tercantum untuk dipergunakan sesuai peruntukannya. Sejak diterimanya barang, penyimpanan dan penggunaannya menjadi tanggung jawab penerima barang.</p>
+          <p>Demikian Berita Acara Serah Terima Barang ini dibuat dan ditandatangani dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
+          <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
+          <div class="signature-group"><table class="sign sign-3"><tr>
+            <td>Yang Menerima,</td><td>Pengurus Barang,</td><td>Mengetahui,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td>
+          </tr><tr><td class="space-sm"></td><td class="space-sm"></td><td class="space-sm"></td></tr>
+          <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
+          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td>
+          <td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table></div>
+        </div>
       </section>`:'';
 
 
       const bastKuasi=kuasi.length?`<section class="sheet">${kop()}
-        <div class="title">BERITA ACARA</div>
-        <div class="title no-underline" style="font-size:12pt;margin-top:-8px;margin-bottom:3px">SERAH TERIMA BARANG</div>
-        <div class="title no-underline" style="font-size:12pt;margin-top:-8px;margin-bottom:6px">BARANG BERSERI / KUASI</div>
+        <div class="title">BERITA ACARA SERAH TERIMA BARANG BERSERI/KUASI</div>
         <div class="doc-number">NOMOR : ${no}/BAST-K/UPTD.PPD.MLP/${new Date(head.tanggal_keluar).getFullYear()}</div>
         ${statusMark}
-        <p>${dateFormalBAST(head.tanggal_keluar)}, telah dilaksanakan serah terima barang berseri/kuasi untuk <b>${esc(head.tujuan_ruangan||'Umum')}</b>. Para pihak yang melaksanakan serah terima adalah sebagai berikut:</p>
-        <ol style="font-size:12pt;line-height:1.5;margin:0 0 12px 22px;padding:0">
-          <li style="padding-left:5px;margin-bottom:6px"><b>${esc(from)}</b>, selaku Pengurus Barang, selanjutnya disebut <b>Yang Menyerahkan</b>.</li>
-          <li style="padding-left:5px;margin-bottom:6px"><b>${esc(receiver)}</b>, selaku penerima barang, selanjutnya disebut <b>Yang Menerima</b>.</li>
+        <p>${dateFormalBAST(head.tanggal_keluar)} bertempat di UPTD Pengelolaan Pendapatan Daerah Malingping, telah dilaksanakan serah terima barang berseri/kuasi antara:</p>
+        <ol class="bast-parties">
+          <li><b>${esc(from)}</b>, NIP. ${esc(head.penyerah_nip||'-')}, dalam hal ini bertindak selaku Pengurus Barang pada UPTD Pengelolaan Pendapatan Daerah Malingping, yang menyerahkan barang.</li>
+          <li><b>${esc(receiver)}</b>, NIP. ${esc(head.penerima_nip||'-')}, dalam hal ini bertindak selaku penerima barang untuk ruangan <b>${esc(head.tujuan_ruangan||'Umum')}</b>.</li>
         </ol>
-        <p>Rincian barang berseri/kuasi yang diserahterimakan:</p>
+        <p>Pengurus Barang menyerahkan dan penerima barang menerima barang berseri/kuasi dengan rincian sebagai berikut:</p>
         <table class="data"><thead><tr><th style="width:7%">NO</th><th>NAMA BARANG</th><th style="width:14%">JUMLAH</th><th style="width:14%">SATUAN</th><th>NOMOR SERI / DUS</th></tr></thead>
         <tbody>${kuasi.map((d,i)=>`<tr><td class="center">${i+1}</td><td>${esc(d.barang?.nama_barang||'-')}</td><td class="center">${d.jumlah}</td><td class="center">${esc(d.barang?.satuan||'-')}</td><td class="center">${serial(d)}</td></tr>`).join('')}</tbody></table>
-        <p>Barang berseri/kuasi tersebut telah diterima dalam keadaan baik dan dicatat sebagai bagian dari administrasi persediaan SIPB. Berita Acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
-        <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
-        <div class="signature-group"><table class="sign"><tr><td>Yang Menerima,</td><td>Yang Menyerahkan,</td></tr>
-        <tr><td class="space"></td><td class="space"></td></tr>
-        <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
-        <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table>
-        <table class="sign" style="width:50%;margin:12px auto 0"><tr><td>Mengetahui/Mengesahkan,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td></tr>
-        <tr><td class="space-sm"></td></tr>
-        <tr><td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table></div>
+        <div class="bast-closing">
+          <p>Barang berseri/kuasi sebagaimana tercantum dalam daftar di atas telah diserahterimakan sesuai rincian nomor seri atau nomor dus dan jumlah yang tercantum. Barang diterima untuk dicatat dalam administrasi persediaan serta digunakan sesuai peruntukannya.</p>
+          <p>Demikian Berita Acara Serah Terima Barang Berseri/Kuasi ini dibuat dan ditandatangani dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
+          <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
+          <div class="signature-group"><table class="sign sign-3"><tr>
+            <td>Yang Menerima,</td><td>Pengurus Barang,</td><td>Mengetahui,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td>
+          </tr><tr><td class="space-sm"></td><td class="space-sm"></td><td class="space-sm"></td></tr>
+          <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
+          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td>
+          <td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table></div>
+        </div>
       </section>`:'';
 
 
@@ -394,7 +419,7 @@
         const totalRow=cost.value;
         return '<tr><td class="center">'+(i+1)+'</td><td>'+esc(d.barang?.nama_barang||'-')+'</td><td class="center">'+esc(d.barang?.satuan||'-')+'</td><td class="center">'+qty+'</td><td class="center">'+serial(d)+'</td><td class="right">'+(price?rupiah(price):'-')+'</td><td class="right">'+(totalRow?rupiah(totalRow):'-')+'</td></tr>'
       }).join('');
-      const bend29=`<section class='sheet bend29-landscape'>${kop()}
+      const bend29=`<section class='sheet bend29-landscape'><div class='bend29-document'>${kop()}
         <table class='bend-head'>
           <tr>
             <td style='width:67%'>
@@ -427,20 +452,22 @@
           <tbody>${bendRows}</tbody>
           <tfoot><tr><th colspan='6' class='right'>TOTAL</th><th class='right'>${rupiah(total)}</th></tr></tfoot>
         </table>
-        <p class='small'>Terbilang nilai barang: <b class='terbilang'>${esc(terbilangRupiah(total))}</b>.</p>
-        <table style='width:100%;border-collapse:collapse;margin-top:12px'><tr>
-          <td style='width:50%;font-size:11pt;vertical-align:top'>Daerah/Unit : <b>${esc(head.tujuan_ruangan||'-')}</b><br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</td>
-          <td style='width:50%;font-size:11pt;vertical-align:top'><div class='bend-made'>Dibuat di Malingping<br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</div></td>
-        </tr></table>
-        <div class='signature-group'><table class='sign'><tr><td>Yang Menerima,</td><td>PENGURUS BARANG</td></tr>
-          <tr><td class='space-sm'></td><td class='space-sm'></td></tr>
+        <div class='bend29-tail'>
+          <p class='small'>Terbilang nilai barang: <b class='terbilang'>${esc(terbilangRupiah(total))}</b>.</p>
+          <table class='tail-meta'><tr>
+            <td>Daerah/Unit : <b>${esc(head.tujuan_ruangan||'-')}</b><br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</td>
+            <td><div class='bend-made'>Dibuat di Malingping<br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</div></td>
+          </tr></table>
+          <div class='signature-group'><table class='bend29-sign'><tr>
+            <td>Yang Menerima,</td><td>Pengurus Barang,</td><td>Mengetahui,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td>
+          </tr><tr><td class='sign-space'></td><td class='sign-space'></td><td class='sign-space'></td></tr>
           <tr><td><span class='name'>${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
-          <td><span class='name'>${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table>
-        <table class='sign' style='width:50%;margin:12px auto 0'><tr><td>Mengetahui/Mengesahkan,<br>Kepala UPTD PPD Malingping</td></tr>
-          <tr><td class='space-sm'></td></tr>
-          <tr><td><span class='name'>${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table>
-        <p class='small' style='margin-top:6px'>Rangkap 3 (tiga).</p></div>
-      </section>`;
+            <td><span class='name'>${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td>
+            <td><span class='name'>${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td>
+          </tr></table></div>
+          <p class='small' style='margin-top:3px'>Rangkap 3 (tiga).</p>
+        </div>
+      </div></section>`;
       openPrint('Dokumen Barang Keluar #'+id,nota+bastRegular+bastKuasi+bend29,'portrait',printWindow);
     } catch(e) {
       try { printWindow.close(); } catch (_) {}
