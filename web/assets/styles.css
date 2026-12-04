@@ -6356,3 +6356,41 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
   #laporanPosisiTable td.num{text-align:right!important}
   #laporanPosisiTable tr{break-inside:avoid!important;page-break-inside:avoid!important}
 }
+
+
+/* Filter tabel standar: pencarian dan reset mudah dijangkau. */
+.table-filter-search-box{display:flex;align-items:center;gap:7px;min-width:220px}
+.table-filter-search-box .table-filter-search{flex:1;min-width:100px}
+.table-filter-search-box .table-filter-reset{flex:0 0 auto;white-space:nowrap;min-height:34px}
+.table-tools .table-export-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+
+/* Laporan posisi persediaan: rekap kuantitas per satuan dan total nominal. */
+.inventory-unit-breakdown{margin:14px 0 18px}
+.inventory-unit-breakdown .section-head{margin-bottom:7px}
+.inventory-unit-breakdown .table-wrap{overflow-x:auto}
+#laporanSatuanTable{width:100%;min-width:680px;font-variant-numeric:tabular-nums}
+#laporanSatuanTable td.num{text-align:right;white-space:nowrap}
+#laporanPosisiTable tfoot th{
+  padding:10px 8px;
+  border-top:2px solid var(--line);
+  background:var(--surface-soft);
+  font-weight:800;
+  text-align:right;
+  white-space:nowrap;
+}
+#laporanPosisiTable tfoot th:first-child{text-align:left;white-space:normal}
+:root[data-theme="dark"] #laporanPosisiTable tfoot th{
+  background:#1c2c3b;
+  border-color:#40566b;
+}
+@media(max-width:620px){
+  .table-filter-search-box{width:100%;min-width:0}
+  .table-filter-search-box .table-filter-search{min-width:0}
+}
+@media print{
+  .inventory-unit-breakdown{margin:0 0 10px!important;padding:0!important}
+  .inventory-unit-breakdown .table-wrap{overflow:visible!important;max-height:none!important}
+  #laporanSatuanTable{min-width:0!important;width:100%!important;table-layout:fixed!important}
+  #laporanSatuanTable th,#laporanSatuanTable td{font-size:8pt!important;padding:4px!important}
+  #laporanPosisiTable tfoot th{background:#e9eef3!important;border-top:2px solid #111!important;color:#111!important}
+}
