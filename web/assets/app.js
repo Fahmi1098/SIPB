@@ -1105,7 +1105,7 @@ function rebuildReportSubperiod(type,selected){
   select.value=String(optionValues.includes(Number(selected))?Number(selected):items[0].value);
   const wrap=$('reportSubperiodWrap');
   if(wrap){
-    wrap.hidden=type==='annual';
+    wrap.hidden=type==='annual'||type==='custom';
     const caption=wrap.querySelector('span');
     if(caption)caption.textContent=label;
   }
@@ -1113,6 +1113,11 @@ function rebuildReportSubperiod(type,selected){
 function updateLaporanPeriod(){
   const now=new Date();
   const type=$('reportPeriod')?.value||'monthly';
+  if(type==='custom'){
+    const wrap=$('reportSubperiodWrap');if(wrap)wrap.hidden=true;
+    applyLaporanFilter();
+    return;
+  }
   const year=Number($('reportYear')?.value)||now.getFullYear();
   let selected=Number($('reportSubperiod')?.value)||0;
   let startMonth=0,monthCount=12,periodLabel='Tahunan';
@@ -1198,17 +1203,21 @@ async function laporanPage(){
   const yearOptions=years.map(y=>'<option value="'+y+'" '+(y===currentYear?'selected':'')+'>'+y+'</option>').join('');
   const monthOptions=REPORT_MONTHS.map((m,i)=>'<option value="'+(i+1)+'" '+(i+1===currentMonth?'selected':'')+'>'+m+'</option>').join('');
   return '<section class="card page-card report-page"><div class="report-print-header"><img src="assets/logo_banten.png" alt="Lambang Provinsi Banten"><div class="report-print-heading"><div>PEMERINTAH PROVINSI BANTEN</div><div>BADAN PENDAPATAN DAERAH</div><strong>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</strong><h1>LAPORAN PERSEDIAAN BARANG</h1><p id="reportPrintPeriod">Rekap penerimaan, pengeluaran, dan penyesuaian stok.</p></div></div><div class="section-head"><div><span class="eyebrow">PELAPORAN</span><h2>Laporan Persediaan</h2><p>Rekap penerimaan, pengeluaran, dan penyesuaian stok.</p></div><div class="kartu-head-actions"><span class="status-pill">'+rows.length+' mutasi</span><button class="ghost" type="button" id="reportPrint">Cetak Laporan</button></div></div>'+
-    '<div class="report-period-toolbar"><label>Jenis Rekap<select id="reportPeriod"><option value="monthly" selected>Bulanan</option><option value="quarterly">Triwulan</option><option value="semester">Semester</option><option value="annual">Tahunan</option></select></label><label>Tahun<select id="reportYear">'+yearOptions+'</select></label><label id="reportSubperiodWrap"><span>Bulan</span><select id="reportSubperiod">'+monthOptions+'</select></label></div>'+
+    '<div class="report-period-toolbar"><label>Jenis Rekap<select id="reportPeriod"><option value="monthly" selected>Bulanan</option><option value="quarterly">Triwulan</option><option value="semester">Semester</option><option value="annual">Tahunan</option><option value="custom">Rentang Tanggal</option></select></label><label>Tahun<select id="reportYear">'+yearOptions+'</select></label><label id="reportSubperiodWrap"><span>Bulan</span><select id="reportSubperiod">'+monthOptions+'</select></label></div>'+
     '<div class="report-period-caption" id="reportPeriodCaption">Periode aktif: '+REPORT_MONTHS[currentMonth-1]+' '+currentYear+'</div>'+
-    '<div class="report-filter-bar"><label>Tanggal Awal<input id="reportFrom" type="date" value="'+reportDateISO(new Date(currentYear,currentMonth-1,1))+'"></label><label>Tanggal Akhir<input id="reportTo" type="date" value="'+reportDateISO(new Date(currentYear,currentMonth,0))+'"></label><label>Jenis Transaksi<select id="reportType"><option value="">Semua jenis</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select></label><label>Kategori<select id="reportCategory"><option value="">Semua kategori</option>'+categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></label></div>'+
-    '<div class="report-summary-grid"><div class="kartu-summary"><small>Total Mutasi</small><strong id="reportTotal">0</strong></div><div class="kartu-summary"><small>Total Masuk</small><strong id="reportIn">0</strong></div><div class="kartu-summary"><small>Total Keluar</small><strong id="reportOut">0</strong></div><div class="kartu-summary"><small>Selisih Opname</small><strong id="reportAdj">0</strong></div><div class="kartu-summary"><small>Nilai Penerimaan</small><strong id="reportValue">Rp0</strong></div><div class="kartu-summary"><small>Nilai Pengeluaran / HPP</small><strong id="reportOutValue">Rp0</strong></div></div>'+
-    '<div id="reportFifoWarning" class="alert-box" style="display:none"></div>'+
-    '<section class="report-monthly-breakdown"><div class="section-head"><div><h3>Rekapitulasi Mutasi per Bulan</h3><p>Perbandingan jumlah dan nilai penerimaan, pengeluaran, HPP, dan penyesuaian stok.</p></div></div><div class="table-wrap"><table id="laporanPeriodikTable"><thead><tr><th>Bulan</th><th>Jumlah Masuk</th><th>Nilai Masuk</th><th>Jumlah Keluar</th><th>HPP Keluar</th><th>Selisih Opname</th></tr></thead><tbody><tr><td colspan="6">Memuat rekap...</td></tr></tbody></table></div><p class="report-footnote">* Nilai HPP belum mencakup transaksi yang alokasi FIFO-nya belum lengkap.</p></section>'+
+    '<div class="report-filter-bar"><label>Tanggal Awal<input id="reportFrom" type="date" value="'+reportDateISO(new Date(currentYear,currentMonth-1,1))+'"></label><label>Tanggal Akhir<input id="reportTo" type="date" value="'+reportDateISO(new Date(currentYear,currentMonth,0))+'"></label><label>Jenis Transaksi<select id="reportType"><option value="">Semua jenis</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select></label><label>Kategori<select id="reportCategory"><option value="">Semua kategori</option>'+categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></label><button type="button" class="ghost btn-sm report-reset-button" id="reportResetFilters">Reset Filter</button></div>'+
+    '<div class="report-summary-grid"><div class="kartu-summary"><small>Total Mutasi</small><strong id="reportTotal">0</strong></div><div class="kartu-summary"><small>Baris Masuk</small><strong id="reportIn">0</strong></div><div class="kartu-summary"><small>Baris Keluar</small><strong id="reportOut">0</strong></div><div class="kartu-summary"><small>Baris Opname</small><strong id="reportAdj">0</strong></div><div class="kartu-summary"><small>Nilai Penerimaan</small><strong id="reportValue">Rp0</strong></div><div class="kartu-summary"><small>Nilai Pengeluaran / HPP</small><strong id="reportOutValue">Rp0</strong></div></div>'+
+    '<div id="reportRangeWarning" class="alert-box warning" style="display:none"></div><div id="reportFifoWarning" class="alert-box" style="display:none"></div>'+
+    '<section class="report-unit-breakdown"><div class="section-head"><div><h3>Ringkasan Kuantitas per Satuan</h3><p>Kuantitas hanya dijumlahkan dengan satuan yang sama agar tidak mencampur buah, dus, rim, dan satuan lainnya.</p></div></div><div class="table-wrap"><table id="laporanSatuanTable"><thead><tr><th>Satuan</th><th>Kuantitas Masuk</th><th>Kuantitas Keluar</th><th>Selisih Opname</th></tr></thead><tbody><tr><td colspan="4">Memuat ringkasan...</td></tr></tbody></table></div></section>'+
+    '<section class="report-monthly-breakdown"><div class="section-head"><div><h3>Rekapitulasi Mutasi per Bulan</h3><p>Rekap jumlah baris transaksi dan nilai penerimaan/pengeluaran. Kuantitas terperinci tersedia pada ringkasan per satuan.</p></div></div><div class="table-wrap"><table id="laporanPeriodikTable"><thead><tr><th>Bulan</th><th>Baris Masuk</th><th>Nilai Masuk</th><th>Baris Keluar</th><th>HPP Keluar</th><th>Baris Opname</th></tr></thead><tbody><tr><td colspan="6">Memuat rekap...</td></tr></tbody></table></div><p class="report-footnote">* Nilai HPP belum mencakup transaksi yang alokasi FIFO-nya belum lengkap.</p></section>'+
     '<section class="report-detail-breakdown"><div class="section-head"><div><h3>Rincian Mutasi Persediaan</h3><p>Daftar transaksi sesuai periode, jenis transaksi, dan kategori yang dipilih.</p></div></div><div class="table-wrap"><table id="laporanTable"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Barang</th><th>Kategori</th><th>Jumlah</th><th>Satuan</th><th>Nilai Masuk / Keluar</th><th>Pihak</th><th>Tujuan</th><th>Keterangan</th></tr></thead><tbody></tbody></table></div></section></section>';
 }
 function applyLaporanFilter(){
   const from=$('reportFrom')?.value||'',to=$('reportTo')?.value||'',type=$('reportType')?.value||'',category=$('reportCategory')?.value||'';
-  const rows=(window.__sipbReportRows||[]).filter(r=>(!from||String(r.date)>=from)&&(!to||String(r.date)<=to)&&(!type||r.type===type)&&(!category||r.category===category));
+  const invalidRange=!!(from&&to&&from>to);
+  const rows=invalidRange?[]:(window.__sipbReportRows||[]).filter(r=>(!from||String(r.date)>=from)&&(!to||String(r.date)<=to)&&(!type||r.type===type)&&(!category||r.category===category));
+  const rangeWarning=$('reportRangeWarning');
+  if(rangeWarning){rangeWarning.style.display=invalidRange?'block':'none';rangeWarning.textContent=invalidRange?'Tanggal awal tidak boleh melewati tanggal akhir. Periksa kembali rentang tanggal laporan.':'';}
   const body=$('laporanTable')?.tBodies?.[0];
   if(body)body.innerHTML=rows.length?rows.map(r=>{
     const valueCell=r.value===null||r.value===undefined
@@ -1216,9 +1225,9 @@ function applyLaporanFilter(){
       :rupiah(r.value);
     return '<tr><td>'+fmtDate(r.date)+'</td><td><span class="badge-soft '+(r.type==='MASUK'?'success':'')+'">'+reportTypeLabel(r.type)+'</span></td><td><strong>'+esc(r.barang)+'</strong></td><td>'+esc(r.category)+'</td><td class="'+(r.type==='OPNAME'&&r.qty<0?'stock low':'')+'">'+(r.type==='OPNAME'&&r.qty>0?'+':'')+r.qty+'</td><td>'+esc(r.unit)+'</td><td>'+valueCell+'</td><td>'+esc(r.party)+'</td><td>'+esc(r.target)+'</td><td>'+esc(r.note)+'</td></tr>';
   }).join(''):emptyRow(10);
-  const totalIn=rows.filter(r=>r.type==='MASUK').reduce((n,r)=>n+r.qty,0);
-  const totalOut=rows.filter(r=>r.type==='KELUAR').reduce((n,r)=>n+r.qty,0);
-  const adj=rows.filter(r=>r.type==='OPNAME').reduce((n,r)=>n+r.qty,0);
+  const totalIn=rows.filter(r=>r.type==='MASUK').length;
+  const totalOut=rows.filter(r=>r.type==='KELUAR').length;
+  const adj=rows.filter(r=>r.type==='OPNAME').length;
   const valueIn=rows.filter(r=>r.type==='MASUK').reduce((n,r)=>n+(Number(r.value)||0),0);
   const outgoingRows=rows.filter(r=>r.type==='KELUAR');
   const valueOut=outgoingRows.reduce((n,r)=>n+(r.value===null||r.value===undefined?0:Number(r.value)||0),0);
@@ -1236,14 +1245,30 @@ function applyLaporanFilter(){
       ?missingFifo+' transaksi keluar belum memiliki alokasi FIFO lengkap. Nilainya tidak ditebak dari harga terakhir; periksa Kartu Persediaan atau lakukan rekonsiliasi FIFO.'
       :'';
   }
+  const unitBuckets=new Map();
+  rows.forEach(r=>{
+    const unit=String(r.unit||'-').trim()||'-';
+    const bucket=unitBuckets.get(unit)||{inQty:0,outQty:0,adjustment:0};
+    if(r.type==='MASUK')bucket.inQty+=r.qty;
+    else if(r.type==='KELUAR')bucket.outQty+=r.qty;
+    else if(r.type==='OPNAME')bucket.adjustment+=r.qty;
+    unitBuckets.set(unit,bucket);
+  });
+  const unitBody=[...unitBuckets.entries()].sort((a,b)=>idCollator.compare(a[0],b[0])).map(([unit,b])=>
+    '<tr><td>'+esc(unit)+'</td><td>'+formatAngka(b.inQty)+'</td><td>'+formatAngka(b.outQty)+'</td><td>'+(b.adjustment>0?'+':'')+formatAngka(b.adjustment)+'</td></tr>'
+  ).join('');
+  const unitTableBody=$('laporanSatuanTable')?.tBodies?.[0];
+  if(unitTableBody){unitTableBody.innerHTML=unitBody||emptyRow(4);$('laporanSatuanTable').dataset.page='1';$('laporanSatuanTable').refreshPagination?.()}
   const monthlyBuckets=new Map();
-  if(from&&to&&/^\d{4}-\d{2}-\d{2}$/.test(from)&&/^\d{4}-\d{2}-\d{2}$/.test(to)){
-    const first=new Date(Number(from.slice(0,4)),Number(from.slice(5,7))-1,1);
-    const last=new Date(Number(to.slice(0,4)),Number(to.slice(5,7))-1,1);
+  const rowDates=rows.map(r=>String(r.date||'')).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const rangeStart=from||rowDates[0]||'',rangeEnd=to||rowDates[rowDates.length-1]||'';
+  if(rangeStart&&rangeEnd&&/^\d{4}-\d{2}-\d{2}$/.test(rangeStart)&&/^\d{4}-\d{2}-\d{2}$/.test(rangeEnd)){
+    const first=new Date(Number(rangeStart.slice(0,4)),Number(rangeStart.slice(5,7))-1,1);
+    const last=new Date(Number(rangeEnd.slice(0,4)),Number(rangeEnd.slice(5,7))-1,1);
     let cursor=new Date(first),guard=0;
     while(cursor<=last&&guard<120){
       const key=cursor.getFullYear()+'-'+String(cursor.getMonth()+1).padStart(2,'0');
-      monthlyBuckets.set(key,{inQty:0,inValue:0,outQty:0,outValue:0,adjustment:0,missingFifo:0});
+      monthlyBuckets.set(key,{inLines:0,inValue:0,outLines:0,outValue:0,opnameLines:0,missingFifo:0});
       cursor.setMonth(cursor.getMonth()+1);guard++;
     }
   }
@@ -1251,17 +1276,17 @@ function applyLaporanFilter(){
     const key=String(r.date).slice(0,7);
     const bucket=monthlyBuckets.get(key);
     if(!bucket)return;
-    if(r.type==='MASUK'){bucket.inQty+=r.qty;bucket.inValue+=Number(r.value)||0}
+    if(r.type==='MASUK'){bucket.inLines++;bucket.inValue+=Number(r.value)||0}
     else if(r.type==='KELUAR'){
-      bucket.outQty+=r.qty;
+      bucket.outLines++;
       if(r.value===null||r.value===undefined)bucket.missingFifo++;
       else bucket.outValue+=Number(r.value)||0;
-    }else if(r.type==='OPNAME')bucket.adjustment+=r.qty;
+    }else if(r.type==='OPNAME')bucket.opnameLines++;
   });
   const monthlyBody=[...monthlyBuckets.entries()].map(([key,b])=>{
     const [year,month]=key.split('-').map(Number);
     const monthLabel=new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(new Date(year,month-1,1));
-    return '<tr><td>'+esc(monthLabel)+'</td><td>'+formatAngka(b.inQty)+'</td><td>'+rupiah(b.inValue)+'</td><td>'+formatAngka(b.outQty)+'</td><td>'+rupiah(b.outValue)+(b.missingFifo?'*':'')+'</td><td>'+(b.adjustment>0?'+':'')+formatAngka(b.adjustment)+'</td></tr>';
+    return '<tr><td>'+esc(monthLabel)+'</td><td>'+formatAngka(b.inLines)+'</td><td>'+rupiah(b.inValue)+'</td><td>'+formatAngka(b.outLines)+'</td><td>'+rupiah(b.outValue)+(b.missingFifo?'*':'')+'</td><td>'+formatAngka(b.opnameLines)+'</td></tr>';
   }).join('');
   const monthlyTable=$('laporanPeriodikTable');
   const monthlyTableBody=monthlyTable?.tBodies?.[0];
@@ -1274,7 +1299,8 @@ function applyLaporanFilter(){
   const mode=$('reportPeriod')?.selectedOptions?.[0]?.textContent||'Periode';
   const subperiod=$('reportSubperiod')?.selectedOptions?.[0]?.textContent||'';
   const year=$('reportYear')?.value||'';
-  const periodDescription=(mode==='Tahunan'?mode+' '+year:[subperiod,year].filter(Boolean).join(' '));
+  const periodType=$('reportPeriod')?.value||'monthly';
+  const periodDescription=periodType==='custom'?'Rentang Tanggal Khusus':periodType==='annual'?'Tahunan '+year:[subperiod,year].filter(Boolean).join(' ');
   const transactionFilter=$('reportType')?.selectedOptions?.[0]?.textContent||'Semua jenis';
   const categoryFilter=$('reportCategory')?.selectedOptions?.[0]?.textContent||'Semua kategori';
   if($('reportPeriodCaption'))$('reportPeriodCaption').textContent='Periode aktif: '+periodDescription+' ('+periodText+')';
@@ -1448,11 +1474,28 @@ async function pegawaiForm(id=null){
 }
 async function riwayatPage(){
   const [keluar,masuk,opname,audit]=await Promise.all([
-    fetchAllSipbRows('transaksi_keluar','*,detail_barang_keluar(id,jumlah,nomor_awal,nomor_akhir,nomor_dus,barang:barang_id(kode_barang,nama_barang,keterangan,satuan,kategori:kategori_id(nama_kategori)))',q=>q.order('tanggal_keluar',{ascending:false}).order('id',{ascending:false})),
+    fetchAllSipbRows('transaksi_keluar','*,detail_barang_keluar(id,jumlah,nomor_awal,nomor_akhir,nomor_dus,barang:barang_id(kode_barang,nama_barang,keterangan,satuan,harga_terakhir,kategori:kategori_id(nama_kategori)))',q=>q.order('tanggal_keluar',{ascending:false}).order('id',{ascending:false})),
     fetchAllSipbRows('barang_masuk','*,barang:barang_id(kode_barang,nama_barang,keterangan,satuan,kategori:kategori_id(nama_kategori))',q=>q.order('tanggal_masuk',{ascending:false}).order('id',{ascending:false})),
     fetchAllSipbRows('riwayat_opname','*,barang:barang_id(kode_barang,nama_barang,keterangan,satuan,kategori:kategori_id(nama_kategori))',q=>q.order('tanggal_opname',{ascending:false}).order('id',{ascending:false})),
     profile?.role==='admin'?fetchAllSipbRows('sipb_transaction_audit','*',q=>q.order('created_at',{ascending:false})):Promise.resolve([])
   ]);
+  const activeHistoryDetails=(keluar||[]).filter(r=>(r.status||'AKTIF')==='AKTIF').flatMap(r=>r.detail_barang_keluar||[]);
+  let historyAllocations=[];
+  try{
+    historyAllocations=await fetchAllSipbRowsByValues(
+      'sipb_fifo_allocations','detail_barang_keluar_id,jumlah,harga_satuan,reversed_at',
+      'detail_barang_keluar_id',activeHistoryDetails.map(d=>d.id),
+      q=>q.eq('source_type','BARANG_KELUAR').is('reversed_at',null)
+    );
+  }catch(error){
+    console.warn('Data HPP FIFO pada Riwayat belum dapat dimuat:',error);
+  }
+  const historyFifoByDetail=new Map();
+  (historyAllocations||[]).forEach(a=>{
+    const key=Number(a.detail_barang_keluar_id),current=historyFifoByDetail.get(key)||{qty:0,value:0};
+    const qty=Number(a.jumlah)||0;current.qty+=qty;current.value+=qty*(Number(a.harga_satuan)||0);
+    historyFifoByDetail.set(key,current);
+  });
   const rows=[
     ...(masuk||[]).map(r=>({
       type:'MASUK',date:r.tanggal_masuk,id:r.id,party:r.nama_penyerah||'-',
@@ -1464,11 +1507,17 @@ async function riwayatPage(){
     ...(keluar||[]).map(r=>({
       type:'KELUAR',date:r.tanggal_keluar,id:r.id,party:r.penerima_nama||'-',
       target:r.tujuan_ruangan||'-',doc:r.jenis_dokumen||'Nota Dinas',status:r.status||'AKTIF',
-      items:(r.detail_barang_keluar||[]).map(d=>({
-        code:d.barang?.kode_barang||'',name:d.barang?.nama_barang||'-',category:d.barang?.kategori?.nama_kategori||'',unit:d.barang?.satuan||'',qty:d.jumlah,
-        keterangan:d.barang?.keterangan||'',
-        serial:d.nomor_awal&&d.nomor_akhir?d.nomor_awal+' → '+d.nomor_akhir:''
-      }))
+      items:(r.detail_barang_keluar||[]).map(d=>{
+        const b=d.barang||{},qty=Number(d.jumlah)||0,allocation=historyFifoByDetail.get(Number(d.id));
+        const isKuasi=String(b.kategori?.nama_kategori||'').toLowerCase().includes('kuasi');
+        const fifoComplete=!!allocation&&allocation.qty===qty;
+        const price=(r.status||'AKTIF')!=='AKTIF'?null:isKuasi?(Number(b.harga_terakhir)||0):(fifoComplete&&qty>0?allocation.value/qty:null);
+        const total=price===null?null:(isKuasi?qty*price:allocation.value);
+        return {detailId:d.id,code:b.kode_barang||'',name:b.nama_barang||'-',category:b.kategori?.nama_kategori||'',unit:b.satuan||'',qty,
+          price,total,keterangan:b.keterangan||'',
+          costNote:(r.status||'AKTIF')!=='AKTIF'?'Transaksi dibatalkan':isKuasi?'Harga referensi Kuasi':!fifoComplete?'Alokasi FIFO belum lengkap':'',
+          serial:d.nomor_awal&&d.nomor_akhir?d.nomor_awal+' → '+d.nomor_akhir:''};
+      })
     })),
     ...(opname||[]).map(r=>({
       type:'OPNAME',date:r.tanggal_opname,id:r.id,party:r.petugas||'-',
@@ -1480,6 +1529,7 @@ async function riwayatPage(){
   window.__sipbHistory=Object.fromEntries(rows.map(r=>[r.type+'_'+r.id,r]));
   window.__sipbAudit=audit||[];
   const historyCategories=[...new Set(rows.flatMap(r=>r.items.map(i=>i.category).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'id'));
+  const historyCounts={total:rows.length,masuk:rows.filter(r=>r.type==='MASUK').length,keluar:rows.filter(r=>r.type==='KELUAR'&&r.status==='AKTIF').length,opname:rows.filter(r=>r.type==='OPNAME').length,canceled:rows.filter(r=>r.type==='KELUAR'&&r.status==='DIBATALKAN').length};
 
   const tableRows=rows.map(r=>{
     const canCorrect=profile?.role==='admin'&&(r.type==='OPNAME'||(r.status==='AKTIF'&&(r.type==='KELUAR'||(r.type==='MASUK'&&!r.items.some(i=>i.serial)))));
@@ -1514,19 +1564,20 @@ async function riwayatPage(){
       '<td><button class="btn-sm audit-detail" data-id="'+a.id+'">Data Lama/Baru</button></td></tr>';
   }).join('');
 
-  return '<section class="card page-card"><div class="section-head"><div><span class="eyebrow">AUDIT PERSEDIAAN</span><h2>Riwayat Transaksi</h2><p>Telusuri penerimaan, pengeluaran, Stock Opname, dan audit perubahan. Untuk barang masuk biasa, gunakan tombol Koreksi Penerimaan pada baris transaksi (khusus admin); Kuasi/nomor seri memerlukan penanganan batch khusus.</p></div><span class="status-pill">'+rows.length+' transaksi</span></div>'+
-    '<div class="filter-bar"><div class="search-box">⌕<input id="historySearch" type="search" placeholder="Cari nomor, kode, nama barang, pihak, tujuan, atau dokumen..."></div>'+
+  return '<section class="card page-card history-page"><div class="section-head"><div><span class="eyebrow">AUDIT PERSEDIAAN</span><h2>Riwayat Transaksi</h2><p>Telusuri penerimaan, pengeluaran, Stock Opname, dan audit perubahan. Detail pengeluaran menampilkan HPP berdasarkan alokasi FIFO yang valid.</p></div><span class="status-pill">'+rows.length+' transaksi</span></div>'+
+    '<div class="history-summary-grid"><div class="history-summary-card"><small>Total Transaksi</small><strong>'+historyCounts.total.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Masuk</small><strong>'+historyCounts.masuk.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Keluar Aktif</small><strong>'+historyCounts.keluar.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Stock Opname</small><strong>'+historyCounts.opname.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Transaksi Dibatalkan</small><strong>'+historyCounts.canceled.toLocaleString('id-ID')+'</strong></div></div>'+
+    '<div class="filter-bar history-filter-bar"><div class="search-box">⌕<input id="historySearch" type="search" placeholder="Cari nomor, kode, nama barang, pihak, tujuan, atau dokumen..."></div>'+
     '<select id="historyType"><option value="">Semua transaksi</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select>'+
     '<select id="historyStatus"><option value="">Semua status</option><option value="AKTIF">Aktif</option><option value="DIBATALKAN">Dibatalkan</option><option value="DICATAT">Dicatat</option></select>'+
     '<select id="historyCategory"><option value="">Semua kategori</option>'+historyCategories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select>'+
-    '<label class="table-sort-control"><span>Dari</span><input id="historyFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="historyTo" type="date"></label></div>'+
+    '<label class="table-sort-control"><span>Dari</span><input id="historyFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="historyTo" type="date"></label><button type="button" class="ghost btn-sm" id="historyResetFilters">Reset Filter</button><span class="result-count" id="historyResultCount">'+rows.length+' transaksi</span></div>'+
     '<div class="table-wrap"><table id="historyTable"><thead><tr><th>Jenis</th><th>Tanggal</th><th>No.</th><th>Pihak</th><th>Tujuan/Penerima</th><th>Dokumen</th><th>Item</th><th>Status</th><th>Aksi</th></tr></thead>'+
     '<tbody>'+tableRows+(tableRows?'':emptyRow(9))+'</tbody></table></div></section>'+
     (profile?.role==='admin'?'<section class="card page-card"><div class="section-head"><div><span class="eyebrow">JEJAK PERUBAHAN</span><h2>Riwayat Koreksi & Pembatalan</h2><p>Data sebelum/sesudah, alasan, petugas, dan waktu tetap dapat diperiksa.</p></div><span class="status-pill">'+(audit||[]).length+' catatan</span></div>'+
-    '<div class="filter-bar"><div class="search-box">⌕<input id="auditSearch" type="search" placeholder="Cari jenis data, nomor, alasan, atau petugas..."></div>'+
+    '<div class="filter-bar audit-filter-bar"><div class="search-box">⌕<input id="auditSearch" type="search" placeholder="Cari jenis data, nomor, alasan, atau petugas..."></div>'+
     '<select id="auditEntity"><option value="">Semua jenis data</option><option value="BARANG_MASUK">Barang Masuk</option><option value="BARANG_KELUAR">Barang Keluar</option><option value="STOCK_OPNAME">Stock Opname</option><option value="MASTER_BARANG">Data Barang</option></select>'+
     '<select id="auditAction"><option value="">Semua tindakan</option><option value="KOREKSI">Koreksi</option><option value="PEMBATALAN">Pembatalan</option><option value="PERUBAHAN_MASTER">Perubahan Master</option></select>'+
-    '<label class="table-sort-control"><span>Dari</span><input id="auditFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="auditTo" type="date"></label></div>'+
+    '<label class="table-sort-control"><span>Dari</span><input id="auditFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="auditTo" type="date"></label><button type="button" class="ghost btn-sm" id="auditResetFilters">Reset Filter</button><span class="result-count" id="auditResultCount">'+(audit||[]).length+' catatan</span></div>'+
     '<div class="table-wrap"><table id="auditTable"><thead><tr><th>Waktu</th><th>Jenis Data</th><th>Nomor Transaksi</th><th>Tindakan</th><th>Alasan</th><th>Petugas</th><th>Aksi</th></tr></thead>'+
     '<tbody>'+(auditRows||emptyRow(7))+'</tbody></table></div></section>':'');
 }
@@ -1536,8 +1587,8 @@ function showHistoryDetail(k){
   const box=document.createElement('div');box.className='modal-backdrop';
   box.innerHTML='<div class="modal-card"><div class="modal-head"><div><span class="eyebrow">'+(r.type==='MASUK'?'PENERIMAAN':r.type==='OPNAME'?'STOCK OPNAME':'PENGELUARAN')+'</span><h2>Detail Transaksi #'+r.id+'</h2></div><button class="modal-close" aria-label="Tutup">×</button></div>'+
     '<div class="detail-grid"><div><small>Tanggal</small><strong>'+fmtDate(r.date)+'</strong></div><div><small>Pihak</small><strong>'+esc(r.party)+'</strong></div><div><small>Tujuan/Penerima</small><strong>'+esc(r.target)+'</strong></div><div><small>Status</small><strong><span class="badge-soft '+(r.status==='AKTIF'?'success':'')+'">'+r.status+'</span></strong></div></div>'+
-    '<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Barang</th><th>Kategori</th><th>Keterangan</th><th>Satuan</th><th>Jumlah</th><th>Harga Satuan</th><th>Nilai</th><th>Nomor Seri / Catatan</th></tr></thead><tbody>'+
-    r.items.map(i=>'<tr><td>'+esc(i.code||'-')+'</td><td><strong>'+esc(i.name)+'</strong></td><td>'+esc(i.category||'-')+'</td><td>'+esc(i.keterangan||'-')+'</td><td>'+esc(i.unit||'-')+'</td><td>'+i.qty+'</td><td>'+(i.price?rupiah(i.price):'-')+'</td><td>'+(i.total?rupiah(i.total):'-')+'</td><td>'+esc(i.serial||'-')+'</td></tr>').join('')+
+    '<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Barang</th><th>Kategori</th><th>Keterangan</th><th>Satuan</th><th>Jumlah</th><th>Harga Satuan / HPP</th><th>Nilai / HPP</th><th>Nomor Seri / Keterangan</th></tr></thead><tbody>'+
+    r.items.map(i=>'<tr><td>'+esc(i.code||'-')+'</td><td><strong>'+esc(i.name)+'</strong></td><td>'+esc(i.category||'-')+'</td><td>'+esc(i.keterangan||'-')+'</td><td>'+esc(i.unit||'-')+'</td><td>'+i.qty+'</td><td>'+(i.price!==null&&i.price!==undefined?rupiah(i.price):'-')+'</td><td>'+(i.total!==null&&i.total!==undefined?rupiah(i.total):'-')+'</td><td>'+esc([i.serial,i.costNote].filter(Boolean).join(' · ')||'-')+'</td></tr>').join('')+
     '</tbody></table></div>'+(canCorrectReceipt?'<div class="form-actions"><button type="button" class="primary" id="detailCorrectReceipt">Koreksi Penerimaan</button></div>':'')+'</div>';
   document.body.appendChild(box);enhanceTables(box);
   const close=()=>box.remove();box.querySelector('.modal-close').onclick=close;box.onclick=e=>{if(e.target===box)close()};
@@ -1854,7 +1905,21 @@ function renderDashboardCharts(){
 
 function bind(page){
   if(page==='laporan'){
-    ['reportType','reportCategory','reportFrom','reportTo'].forEach(id=>$(id)?.addEventListener('change',applyLaporanFilter));
+    ['reportType','reportCategory'].forEach(id=>$(id)?.addEventListener('change',applyLaporanFilter));
+    ['reportFrom','reportTo'].forEach(id=>$(id)?.addEventListener('change',()=>{
+      if($('reportPeriod'))$('reportPeriod').value='custom';
+      if($('reportSubperiodWrap'))$('reportSubperiodWrap').hidden=true;
+      applyLaporanFilter();
+    }));
+    $('reportResetFilters')?.addEventListener('click',()=>{
+      const now=new Date();
+      if($('reportType'))$('reportType').value='';
+      if($('reportCategory'))$('reportCategory').value='';
+      if($('reportPeriod'))$('reportPeriod').value='monthly';
+      if($('reportYear'))$('reportYear').value=String(now.getFullYear());
+      if($('reportSubperiod'))$('reportSubperiod').value=String(now.getMonth()+1);
+      updateLaporanPeriod();
+    });
     $('reportPeriod')?.addEventListener('change',()=>{
       const now=new Date(),type=$('reportPeriod').value;
       const value=type==='monthly'?now.getMonth()+1:type==='quarterly'?Math.floor(now.getMonth()/3)+1:type==='semester'?(now.getMonth()<6?1:2):1;
@@ -1970,31 +2035,43 @@ function bind(page){
     const apply=()=>{
       const q=$('historySearch').value, t=$('historyType').value, status=$('historyStatus').value;
       const category=$('historyCategory').value, from=$('historyFrom').value, to=$('historyTo').value;
+      let shown=0;
       document.querySelectorAll('#historyTable tbody tr[data-search]').forEach(r=>{
         const date=r.dataset.date||'';
         const categoryOk=!category||(r.dataset.category||'').split('|').includes(category);
         const ok=matchesSearch(r.dataset.search,q)&&(!t||r.dataset.type===t)&&(!status||r.dataset.status===status)&&categoryOk&&(!from||date>=from)&&(!to||date<=to);
-        setTableRowMatch(r,ok);
+        setTableRowMatch(r,ok);if(ok)shown++;
       });
+      const count=$('historyResultCount');if(count)count.textContent=shown+' transaksi ditampilkan';
       refreshTableFilter('historyTable');
     };
     ['historySearch','historyType','historyStatus','historyCategory','historyFrom','historyTo'].forEach(id=>{
       const el=$(id);if(!el)return;
       el.addEventListener(el.tagName==='INPUT'?'input':'change',apply);
     });
+    $('historyResetFilters')?.addEventListener('click',()=>{
+      ['historySearch','historyType','historyStatus','historyCategory','historyFrom','historyTo'].forEach(id=>{const el=$(id);if(el)el.value=''});
+      apply();
+    });
     const applyAudit=()=>{
       const q=$('auditSearch')?.value||'',entity=$('auditEntity')?.value||'',action=$('auditAction')?.value||'';
       const from=$('auditFrom')?.value||'',to=$('auditTo')?.value||'';
+      let shown=0;
       document.querySelectorAll('#auditTable tbody tr[data-search]').forEach(r=>{
         const date=r.dataset.date||'';
         const ok=matchesSearch(r.dataset.search,q)&&(!entity||r.dataset.entity===entity)&&(!action||r.dataset.action===action)&&(!from||date>=from)&&(!to||date<=to);
-        setTableRowMatch(r,ok);
+        setTableRowMatch(r,ok);if(ok)shown++;
       });
+      const count=$('auditResultCount');if(count)count.textContent=shown+' catatan ditampilkan';
       refreshTableFilter('auditTable');
     };
     ['auditSearch','auditEntity','auditAction','auditFrom','auditTo'].forEach(id=>{
       const el=$(id);if(!el)return;
       el.addEventListener(el.tagName==='INPUT'?'input':'change',applyAudit);
+    });
+    $('auditResetFilters')?.addEventListener('click',()=>{
+      ['auditSearch','auditEntity','auditAction','auditFrom','auditTo'].forEach(id=>{const el=$(id);if(el)el.value=''});
+      applyAudit();
     });
     $('historyTable').onclick=async e=>{
       const detail=e.target.closest('.history-detail');
