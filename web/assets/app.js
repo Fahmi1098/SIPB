@@ -2039,7 +2039,7 @@ function bind(page){
       const id=Number(btn.dataset.id);if(!id)return;
       const reason=await sipbPrompt('Alasan pembatalan transaksi Barang Keluar #'+id+':');
       if(!reason||reason.trim().length<8)return toast('Alasan pembatalan wajib diisi minimal 8 karakter.','error');
-      if(!(await sipbConfirm('Batalkan transaksi #'+id+'? Stok akan dikembalikan, transaksi tetap disimpan dengan status DIBATALKAN, dan alasan masuk ke audit.')))return;
+      if(!(await sipbConfirm('Batalkan transaksi #'+id+'? Stok akan dikembalikan, transaksi tetap disimpan dengan status DIBATALKAN, dan alasan pembatalan tetap dicatat.')))return;
       btn.disabled=true;btn.textContent='Memproses...';
       try{
         await cancelOutgoing(id,reason);
