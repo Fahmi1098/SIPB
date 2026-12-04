@@ -118,7 +118,7 @@
         .note{font-size:9.5pt;color:#444;margin-top:8px;text-align:left}
         .status{display:inline-block;padding:2px 7px;border:1px solid #777;border-radius:3px;font-size:10pt;font-weight:700;margin-bottom:6px}
         .form-label{font-weight:700}
-        .sheet p.made{text-align:left;margin-left:0;margin-right:auto}
+        .sheet p.made{display:block;width:100%;text-align:right!important;margin-left:auto;margin-right:0}
         .sheet.bend29-landscape{width:297mm;min-height:210mm;padding:6mm 12mm 6mm 12mm;page:bend29}
         .sheet.bend29-landscape .kop{margin-bottom:3px}
         .sheet.bend29-landscape .logo{width:1.45cm}
@@ -153,7 +153,7 @@
         .bast-parties{font-size:11pt;line-height:1.4;margin:0 0 9px 22px;padding:0}
         .bast-parties li{padding-left:4px;margin-bottom:4px}
         .bast-closing{break-inside:avoid;page-break-inside:avoid}
-        .bast-closing .made{font-size:10.5pt;margin:8px 0 0}
+        .bast-closing .made{display:block;width:100%;font-size:10.5pt;text-align:right!important;margin:8px 0 0 auto}
         .bast-closing .sign{margin-top:8px}
         .bast-closing .sign td{font-size:10pt}
         .bast-closing .space-sm{height:36px}
