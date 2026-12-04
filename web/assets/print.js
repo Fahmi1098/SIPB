@@ -351,8 +351,8 @@
         ${statusMark}
         <p>${dateFormalBAST(head.tanggal_keluar)} bertempat di UPTD Pengelolaan Pendapatan Daerah Malingping, telah dilaksanakan serah terima barang antara:</p>
         <ol class="bast-parties">
-          <li><b>${esc(from)}</b>, NIP. ${esc(head.penyerah_nip||'-')}, dalam hal ini bertindak selaku Pengurus Barang pada UPTD Pengelolaan Pendapatan Daerah Malingping, yang menyerahkan barang.</li>
-          <li><b>${esc(receiver)}</b>, NIP. ${esc(head.penerima_nip||'-')}, dalam hal ini bertindak selaku penerima barang untuk ruangan <b>${esc(head.tujuan_ruangan||'Umum')}</b>.</li>
+          <li><b>${esc(from)}</b>, dalam hal ini bertindak selaku Pengurus Barang pada UPTD Pengelolaan Pendapatan Daerah Malingping, yang menyerahkan barang.</li>
+          <li><b>${esc(receiver)}</b>, dalam hal ini bertindak selaku penerima barang untuk ruangan <b>${esc(head.tujuan_ruangan||'Umum')}</b>.</li>
         </ol>
         <p>Pengurus Barang menyerahkan dan penerima barang menerima barang dengan rincian sebagai berikut:</p>
         <table class="data"><thead><tr><th style="width:7%">NO</th><th>NAMA BARANG</th><th>MEREK / TIPE</th><th style="width:13%">JUMLAH</th><th style="width:13%">SATUAN</th><th>KETERANGAN</th></tr></thead>
@@ -361,12 +361,11 @@
           <p>Barang sebagaimana tercantum dalam daftar di atas telah diserahterimakan sesuai jumlah dan satuan yang tercantum untuk dipergunakan sesuai peruntukannya. Sejak diterimanya barang, penyimpanan dan penggunaannya menjadi tanggung jawab penerima barang.</p>
           <p>Demikian Berita Acara Serah Terima Barang ini dibuat dan ditandatangani dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
           <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
-          <div class="signature-group"><table class="sign sign-3"><tr>
-            <td>Yang Menerima,</td><td>Pengurus Barang,</td><td>Mengetahui,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td>
-          </tr><tr><td class="space-sm"></td><td class="space-sm"></td><td class="space-sm"></td></tr>
+          <div class="signature-group"><table class="sign"><tr>
+            <td>Yang Menerima,</td><td>Yang Menyerahkan,</td>
+          </tr><tr><td class="space-sm"></td><td class="space-sm"></td></tr>
           <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
-          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td>
-          <td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table></div>
+          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table></div>
         </div>
       </section>`:'';
 
@@ -377,8 +376,8 @@
         ${statusMark}
         <p>${dateFormalBAST(head.tanggal_keluar)} bertempat di UPTD Pengelolaan Pendapatan Daerah Malingping, telah dilaksanakan serah terima barang berseri/kuasi antara:</p>
         <ol class="bast-parties">
-          <li><b>${esc(from)}</b>, NIP. ${esc(head.penyerah_nip||'-')}, dalam hal ini bertindak selaku Pengurus Barang pada UPTD Pengelolaan Pendapatan Daerah Malingping, yang menyerahkan barang.</li>
-          <li><b>${esc(receiver)}</b>, NIP. ${esc(head.penerima_nip||'-')}, dalam hal ini bertindak selaku penerima barang untuk ruangan <b>${esc(head.tujuan_ruangan||'Umum')}</b>.</li>
+          <li><b>${esc(from)}</b>, dalam hal ini bertindak selaku Pengurus Barang pada UPTD Pengelolaan Pendapatan Daerah Malingping, yang menyerahkan barang.</li>
+          <li><b>${esc(receiver)}</b>, dalam hal ini bertindak selaku penerima barang untuk ruangan <b>${esc(head.tujuan_ruangan||'Umum')}</b>.</li>
         </ol>
         <p>Pengurus Barang menyerahkan dan penerima barang menerima barang berseri/kuasi dengan rincian sebagai berikut:</p>
         <table class="data"><thead><tr><th style="width:7%">NO</th><th>NAMA BARANG</th><th style="width:14%">JUMLAH</th><th style="width:14%">SATUAN</th><th>NOMOR SERI / DUS</th></tr></thead>
@@ -387,12 +386,11 @@
           <p>Barang berseri/kuasi sebagaimana tercantum dalam daftar di atas telah diserahterimakan sesuai rincian nomor seri atau nomor dus dan jumlah yang tercantum. Barang diterima untuk dicatat dalam administrasi persediaan serta digunakan sesuai peruntukannya.</p>
           <p>Demikian Berita Acara Serah Terima Barang Berseri/Kuasi ini dibuat dan ditandatangani dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
           <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
-          <div class="signature-group"><table class="sign sign-3"><tr>
-            <td>Yang Menerima,</td><td>Pengurus Barang,</td><td>Mengetahui,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td>
-          </tr><tr><td class="space-sm"></td><td class="space-sm"></td><td class="space-sm"></td></tr>
+          <div class="signature-group"><table class="sign"><tr>
+            <td>Yang Menerima,</td><td>Yang Menyerahkan,</td>
+          </tr><tr><td class="space-sm"></td><td class="space-sm"></td></tr>
           <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
-          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td>
-          <td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table></div>
+          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table></div>
         </div>
       </section>`:'';
 
