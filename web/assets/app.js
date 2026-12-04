@@ -1079,235 +1079,214 @@ async function restoreSipbBackup(file){
     if(btn){btn.disabled=false;btn.textContent='Restore dari File';}
   }
 }
-function reportTypeLabel(type){
-  return type==='MASUK'?'Barang Masuk':type==='KELUAR'?'Barang Keluar':'Stock Opname';
-}
-const REPORT_MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-function reportDateISO(date){
-  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
-}
-function rebuildReportSubperiod(type,selected){
-  const select=$('reportSubperiod');
-  if(!select)return;
-  let label='Bulan',items=REPORT_MONTHS.map((name,i)=>({value:i+1,label:name}));
-  if(type==='quarterly'){
-    label='Triwulan';
-    items=[{value:1,label:'Triwulan I (Jan–Mar)'},{value:2,label:'Triwulan II (Apr–Jun)'},{value:3,label:'Triwulan III (Jul–Sep)'},{value:4,label:'Triwulan IV (Okt–Des)'}];
-  }else if(type==='semester'){
-    label='Semester';
-    items=[{value:1,label:'Semester I (Jan–Jun)'},{value:2,label:'Semester II (Jul–Des)'}];
-  }else if(type==='annual'){
-    label='Periode';
-    items=[{value:1,label:'Satu Tahun Penuh'}];
-  }
-  select.innerHTML=items.map(item=>'<option value="'+item.value+'">'+esc(item.label)+'</option>').join('');
-  const optionValues=items.map(item=>Number(item.value));
-  select.value=String(optionValues.includes(Number(selected))?Number(selected):items[0].value);
-  const wrap=$('reportSubperiodWrap');
-  if(wrap){
-    wrap.hidden=type==='annual'||type==='custom';
-    const caption=wrap.querySelector('span');
-    if(caption)caption.textContent=label;
-  }
-}
-function updateLaporanPeriod(){
-  const now=new Date();
-  const type=$('reportPeriod')?.value||'monthly';
-  if(type==='custom'){
-    const wrap=$('reportSubperiodWrap');if(wrap)wrap.hidden=true;
-    applyLaporanFilter();
-    return;
-  }
-  const year=Number($('reportYear')?.value)||now.getFullYear();
-  let selected=Number($('reportSubperiod')?.value)||0;
-  let startMonth=0,monthCount=12,periodLabel='Tahunan';
-  if(type==='monthly'){
-    if(selected<1||selected>12)selected=now.getMonth()+1;
-    startMonth=selected-1;monthCount=1;periodLabel=REPORT_MONTHS[startMonth];
-  }else if(type==='quarterly'){
-    if(selected<1||selected>4)selected=Math.floor(now.getMonth()/3)+1;
-    startMonth=(selected-1)*3;monthCount=3;periodLabel=['Triwulan I','Triwulan II','Triwulan III','Triwulan IV'][selected-1];
-  }else if(type==='semester'){
-    if(selected<1||selected>2)selected=now.getMonth()<6?1:2;
-    startMonth=(selected-1)*6;monthCount=6;periodLabel=selected===1?'Semester I':'Semester II';
-  }
-  rebuildReportSubperiod(type,selected||1);
-  const from=reportDateISO(new Date(year,startMonth,1));
-  const to=reportDateISO(new Date(year,startMonth+monthCount,0));
-  if($('reportFrom'))$('reportFrom').value=from;
-  if($('reportTo'))$('reportTo').value=to;
-  const caption='Periode aktif: '+periodLabel+' '+year+' ('+fmtDate(from)+' s.d. '+fmtDate(to)+')';
-  if($('reportPeriodCaption'))$('reportPeriodCaption').textContent=caption;
-  if($('reportPrintPeriod'))$('reportPrintPeriod').textContent=caption;
-  applyLaporanFilter();
+
+const REPORT_DEFAULT_FROM='2026-01-01';
+function reportDateISO(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0')}
+function reportPrevDate(value){
+  const p=String(value||'').split('-').map(Number);
+  if(p.length!==3||!p.every(Number.isFinite))return '';
+  const d=new Date(p[0],p[1]-1,p[2]);d.setDate(d.getDate()-1);return reportDateISO(d);
 }
 async function laporanPage(){
-  const [barang,masuk,keluar,opname,details]=await Promise.all([
-    fetchAllSipbRows('barang','id,nama_barang,satuan,harga_terakhir,kategori:kategori_id(id,nama_kategori)'),
-    fetchAllSipbRows('barang_masuk','id,barang_id,jumlah,harga_satuan,tanggal_masuk,nama_penyerah,nama_penerima,sumber_dana,keterangan,nomor_awal,nomor_akhir,nomor_dus'),
-    fetchAllSipbRows('transaksi_keluar','id,tanggal_keluar,penerima_nama,tujuan_ruangan,jenis_dokumen,status'),
+  const [barang,masuk,keluar,opname,details,layers,allocations]=await Promise.all([
+    fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,merk,tipe,harga_terakhir,jumlah_total,terpakai,sisa,stok_minimum,is_archived,kategori_id,kategori:kategori_id(id,nama_kategori)',q=>q.order('kode_barang',{ascending:true,nullsFirst:false}).order('nama_barang',{ascending:true}).order('id',{ascending:true})),
+    fetchAllSipbRows('barang_masuk','id,barang_id,jumlah,harga_satuan,sumber_dana,tanggal_masuk,keterangan,nomor_awal,nomor_akhir,nomor_dus'),
+    fetchAllSipbRows('transaksi_keluar','id,tanggal_keluar,status,dibatalkan_pada,penerima_nama,tujuan_ruangan,jenis_dokumen'),
     fetchAllSipbRows('riwayat_opname','id,tanggal_opname,barang_id,stok_sistem,stok_fisik,selisih,keterangan,petugas'),
-    fetchAllSipbRows('detail_barang_keluar','id,transaksi_keluar_id,barang_id,jumlah,nomor_awal,nomor_akhir,nomor_dus')
+    fetchAllSipbRows('detail_barang_keluar','id,transaksi_keluar_id,barang_id,jumlah,nomor_awal,nomor_akhir,nomor_dus'),
+    fetchAllSipbRows('sipb_fifo_layers','id,barang_id,barang_masuk_id,source_type,source_ref_id,tanggal_masuk,jumlah_masuk,sisa,harga_satuan,harga_estimasi,catatan'),
+    fetchAllSipbRows('sipb_fifo_allocations','id,layer_id,source_type,detail_barang_keluar_id,riwayat_opname_id,jumlah,harga_satuan,reversed_at,created_at')
   ]);
-  const bmap=Object.fromEntries((barang||[]).map(x=>[x.id,x]));
-  const txmap=Object.fromEntries((keluar||[]).map(x=>[x.id,x]));
-  const activeDetails=(details||[]).filter(d=>(txmap[d.transaksi_keluar_id]?.status||'AKTIF')==='AKTIF');
-  const activeDetailIds=activeDetails.map(d=>d.id);
-  const fifoAllocations=await fetchAllSipbRowsByValues(
-    'sipb_fifo_allocations',
-    'detail_barang_keluar_id,jumlah,harga_satuan,reversed_at',
-    'detail_barang_keluar_id',
-    activeDetailIds,
-    q=>q.eq('source_type','BARANG_KELUAR').is('reversed_at',null)
-  );
-  const fifoByDetail=new Map();
-  (fifoAllocations||[]).forEach(a=>{
-    const id=Number(a.detail_barang_keluar_id);
-    const current=fifoByDetail.get(id)||{qty:0,value:0};
-    const qty=Number(a.jumlah)||0;
-    current.qty+=qty;
-    current.value+=qty*(Number(a.harga_satuan)||0);
-    fifoByDetail.set(id,current);
+  const receiptMap=new Map((masuk||[]).map(r=>[Number(r.id),r]));
+  const txMap=new Map((keluar||[]).map(r=>[Number(r.id),r]));
+  const detailMap=new Map((details||[]).map(r=>[Number(r.id),r]));
+  const opnameMap=new Map((opname||[]).map(r=>[Number(r.id),r]));
+  const layersByBarang=new Map(),allocationsByLayer=new Map(),layersBySourceRef=new Map();
+  (layers||[]).forEach(layer=>{
+    const id=Number(layer.barang_id),list=layersByBarang.get(id)||[];list.push(layer);layersByBarang.set(id,list);
+    if(layer.source_type==='OPNAME'&&layer.source_ref_id!=null){
+      const ref=Number(layer.source_ref_id),byRef=layersBySourceRef.get(ref)||[];byRef.push(layer);layersBySourceRef.set(ref,byRef);
+    }
   });
-  const rows=[
-    ...(masuk||[]).map(r=>{
-      const b=bmap[r.barang_id]||{};
-      return {id:'M'+r.id,type:'MASUK',date:r.tanggal_masuk,barang:b.nama_barang||'-',category:b.kategori?.nama_kategori||'Tanpa Kategori',unit:b.satuan||'-',qty:Number(r.jumlah)||0,value:(Number(r.jumlah)||0)*(Number(r.harga_satuan)||0),party:r.nama_penyerah||'-',target:r.nama_penerima||'-',note:(r.sumber_dana||'-')+(r.keterangan?' · '+r.keterangan:'')+(r.nomor_dus?' · Dus '+r.nomor_dus:'')+(r.nomor_awal?' · '+r.nomor_awal+' → '+(r.nomor_akhir||'-'):'')};
-    }),
-    ...activeDetails.map(d=>{
-      const b=bmap[d.barang_id]||{},t=txmap[d.transaksi_keluar_id]||{};
-      const qty=Number(d.jumlah)||0;
-      const isKuasi=String(b.kategori?.nama_kategori||'').toLowerCase().includes('kuasi');
-      const allocation=fifoByDetail.get(Number(d.id));
-      const fifoComplete=!!allocation&&allocation.qty===qty;
-      const value=isKuasi
-        ?qty*(Number(b.harga_terakhir)||0)
-        :(fifoComplete?allocation.value:null);
-      const note=(t.jenis_dokumen||'Nota Dinas')+
-        (d.nomor_dus?' · Dus '+d.nomor_dus:'')+
-        (d.nomor_awal?' · '+d.nomor_awal+' → '+(d.nomor_akhir||'-'):'')+
-        (isKuasi?' · Nilai memakai harga referensi Kuasi':
-          (!fifoComplete?' · Alokasi FIFO belum lengkap; nilai belum dihitung':''));
-      return {id:'K'+d.id,type:'KELUAR',date:t.tanggal_keluar,barang:b.nama_barang||'-',category:b.kategori?.nama_kategori||'Tanpa Kategori',unit:b.satuan||'-',qty,value,party:t.penerima_nama||'-',target:t.tujuan_ruangan||'-',note};
-    }),
-    ...(opname||[]).map(r=>{
-      const b=bmap[r.barang_id]||{};
-      return {id:'O'+r.id,type:'OPNAME',date:r.tanggal_opname,barang:b.nama_barang||'-',category:b.kategori?.nama_kategori||'Tanpa Kategori',unit:b.satuan||'-',qty:Number(r.selisih)||0,value:null,party:r.petugas||'-',target:'Stok Fisik',note:'Sistem '+(r.stok_sistem??0)+' → Fisik '+(r.stok_fisik??0)+(r.keterangan?' · '+r.keterangan:'')};
-    })
-  ].filter(r=>r.date).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
-  window.__sipbReportRows=rows;
-  const categories=[...new Set(rows.map(r=>r.category))].sort((a,b)=>a.localeCompare(b,'id'));
-  const d=new Date();
-  const currentYear=d.getFullYear(),currentMonth=d.getMonth()+1;
-  const years=[...new Set([currentYear,...rows.map(r=>Number(String(r.date).slice(0,4))).filter(y=>Number.isInteger(y)&&y>=2000&&y<=currentYear+1)])].sort((a,b)=>b-a);
-  const yearOptions=years.map(y=>'<option value="'+y+'" '+(y===currentYear?'selected':'')+'>'+y+'</option>').join('');
-  const monthOptions=REPORT_MONTHS.map((m,i)=>'<option value="'+(i+1)+'" '+(i+1===currentMonth?'selected':'')+'>'+m+'</option>').join('');
-  return '<section class="card page-card report-page"><div class="report-print-header"><img src="assets/logo_banten.png" alt="Lambang Provinsi Banten"><div class="report-print-heading"><div>PEMERINTAH PROVINSI BANTEN</div><div>BADAN PENDAPATAN DAERAH</div><strong>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</strong><h1>LAPORAN PERSEDIAAN BARANG</h1><p id="reportPrintPeriod">Rekap penerimaan, pengeluaran, dan penyesuaian stok.</p></div></div><div class="section-head"><div><span class="eyebrow">PELAPORAN</span><h2>Laporan Persediaan</h2><p>Rekap penerimaan, pengeluaran, dan penyesuaian stok.</p></div><div class="kartu-head-actions"><span class="status-pill">'+rows.length+' mutasi</span><button class="ghost" type="button" id="reportPrint">Cetak Laporan</button></div></div>'+
-    '<div class="report-period-toolbar"><label>Jenis Rekap<select id="reportPeriod"><option value="monthly" selected>Bulanan</option><option value="quarterly">Triwulan</option><option value="semester">Semester</option><option value="annual">Tahunan</option><option value="custom">Rentang Tanggal</option></select></label><label>Tahun<select id="reportYear">'+yearOptions+'</select></label><label id="reportSubperiodWrap"><span>Bulan</span><select id="reportSubperiod">'+monthOptions+'</select></label></div>'+
-    '<div class="report-period-caption" id="reportPeriodCaption">Periode aktif: '+REPORT_MONTHS[currentMonth-1]+' '+currentYear+'</div>'+
-    '<div class="report-filter-bar"><label>Tanggal Awal<input id="reportFrom" type="date" value="'+reportDateISO(new Date(currentYear,currentMonth-1,1))+'"></label><label>Tanggal Akhir<input id="reportTo" type="date" value="'+reportDateISO(new Date(currentYear,currentMonth,0))+'"></label><label>Jenis Transaksi<select id="reportType"><option value="">Semua jenis</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select></label><label>Kategori<select id="reportCategory"><option value="">Semua kategori</option>'+categories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select></label><button type="button" class="ghost btn-sm report-reset-button" id="reportResetFilters">Reset Filter</button></div>'+
-    '<div class="report-summary-grid"><div class="kartu-summary"><small>Total Mutasi</small><strong id="reportTotal">0</strong></div><div class="kartu-summary"><small>Baris Masuk</small><strong id="reportIn">0</strong></div><div class="kartu-summary"><small>Baris Keluar</small><strong id="reportOut">0</strong></div><div class="kartu-summary"><small>Baris Opname</small><strong id="reportAdj">0</strong></div><div class="kartu-summary"><small>Nilai Penerimaan</small><strong id="reportValue">Rp0</strong></div><div class="kartu-summary"><small>Nilai Pengeluaran / HPP</small><strong id="reportOutValue">Rp0</strong></div></div>'+
-    '<div id="reportRangeWarning" class="alert-box warning" style="display:none"></div><div id="reportFifoWarning" class="alert-box" style="display:none"></div>'+
-    '<section class="report-unit-breakdown"><div class="section-head"><div><h3>Ringkasan Kuantitas per Satuan</h3><p>Kuantitas hanya dijumlahkan dengan satuan yang sama agar tidak mencampur buah, dus, rim, dan satuan lainnya.</p></div></div><div class="table-wrap"><table id="laporanSatuanTable"><thead><tr><th>Satuan</th><th>Kuantitas Masuk</th><th>Kuantitas Keluar</th><th>Selisih Opname</th></tr></thead><tbody><tr><td colspan="4">Memuat ringkasan...</td></tr></tbody></table></div></section>'+
-    '<section class="report-monthly-breakdown"><div class="section-head"><div><h3>Rekapitulasi Mutasi per Bulan</h3><p>Rekap jumlah baris transaksi dan nilai penerimaan/pengeluaran. Kuantitas terperinci tersedia pada ringkasan per satuan.</p></div></div><div class="table-wrap"><table id="laporanPeriodikTable"><thead><tr><th>Bulan</th><th>Baris Masuk</th><th>Nilai Masuk</th><th>Baris Keluar</th><th>HPP Keluar</th><th>Baris Opname</th></tr></thead><tbody><tr><td colspan="6">Memuat rekap...</td></tr></tbody></table></div><p class="report-footnote">* Nilai HPP belum mencakup transaksi yang alokasi FIFO-nya belum lengkap.</p></section>'+
-    '<section class="report-detail-breakdown"><div class="section-head"><div><h3>Rincian Mutasi Persediaan</h3><p>Daftar transaksi sesuai periode, jenis transaksi, dan kategori yang dipilih.</p></div></div><div class="table-wrap"><table id="laporanTable"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Barang</th><th>Kategori</th><th>Jumlah</th><th>Satuan</th><th>Nilai Masuk / Keluar</th><th>Pihak</th><th>Tujuan</th><th>Keterangan</th></tr></thead><tbody></tbody></table></div></section></section>';
+  const allocationEvents=(allocations||[]).map(a=>{
+    const eventType=String(a.source_type||'');
+    let eventDate='',reverseDate=String(a.reversed_at||'').slice(0,10);
+    if(eventType==='BARANG_KELUAR'){
+      const d=detailMap.get(Number(a.detail_barang_keluar_id)),tx=d?txMap.get(Number(d.transaksi_keluar_id)):null;
+      eventDate=tx?.tanggal_keluar||'';
+      if(!reverseDate&&tx?.status==='DIBATALKAN')reverseDate=String(tx.dibatalkan_pada||'').slice(0,10);
+    }else if(eventType==='OPNAME'){
+      eventDate=opnameMap.get(Number(a.riwayat_opname_id))?.tanggal_opname||'';
+    }else eventDate=String(a.created_at||'').slice(0,10);
+    const event={...a,eventDate,reverseDate,eventType};
+    const key=Number(a.layer_id),list=allocationsByLayer.get(key)||[];list.push(event);allocationsByLayer.set(key,list);
+    return event;
+  });
+  const activeAtDate=(event,cutoff)=>!!event.eventDate&&event.eventDate<=cutoff&&(!event.reverseDate||event.reverseDate>cutoff);
+  const remainingLayerAt=(layer,cutoff)=>{
+    if(!layer.tanggal_masuk||layer.tanggal_masuk>cutoff)return 0;
+    const used=(allocationsByLayer.get(Number(layer.id))||[]).filter(e=>activeAtDate(e,cutoff)).reduce((n,e)=>n+(Number(e.jumlah)||0),0);
+    return Math.max(0,(Number(layer.jumlah_masuk)||0)-used);
+  };
+  const openingLayerQty=(layer,from)=>{
+    const receipt=receiptMap.get(Number(layer.barang_masuk_id));
+    const source=normalizeSearchText(receipt?.sumber_dana||'');
+    if(!(layer.tanggal_masuk<from||(source==='saldo awal'&&layer.tanggal_masuk===from)))return 0;
+    const used=(allocationsByLayer.get(Number(layer.id))||[]).filter(e=>e.eventDate&&e.eventDate<from&&(!e.reverseDate||e.reverseDate>=from)).reduce((n,e)=>n+(Number(e.jumlah)||0),0);
+    return Math.max(0,(Number(layer.jumlah_masuk)||0)-used);
+  };
+  const isActiveAtEnd=(tx,end)=>{
+    if(!tx||!tx.tanggal_keluar||tx.tanggal_keluar>end)return false;
+    if(tx.status==='DIBATALKAN'&&!tx.dibatalkan_pada)return false;
+    const reversed=String(tx.dibatalkan_pada||'').slice(0,10);
+    return !reversed||reversed>end;
+  };
+  const categories=[...new Map((barang||[]).map(b=>[String(b.kategori_id??''),b.kategori?.nama_kategori||'Tanpa Kategori'])).entries()].sort((a,b)=>idCollator.compare(a[1],b[1]));
+  const today=localDate();
+  window.__sipbInventoryReportData={barang,masuk,keluar,opname,details,layers,allocations,allocationEvents,receiptMap,txMap,detailMap,opnameMap,layersByBarang,allocationsByLayer,activeAtDate,remainingLayerAt,openingLayerQty,isActiveAtEnd,layersBySourceRef,categories};
+  const categoryOptions=categories.map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');
+  return '<section class="card page-card report-page inventory-report-page">'+
+    '<div class="report-print-header"><img src="assets/logo_banten.png" alt="Lambang Provinsi Banten"><div class="report-print-heading"><div>PEMERINTAH PROVINSI BANTEN</div><div>BADAN PENDAPATAN DAERAH</div><strong>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</strong><h1>LAPORAN POSISI PERSEDIAAN BARANG</h1><p id="reportPrintPeriod">Periode dan posisi stok.</p></div></div>'+
+    '<div class="section-head"><div><span class="eyebrow">PELAPORAN PERSEDIAAN</span><h2>Laporan Persediaan</h2><p>Posisi saldo awal, penambahan, pengeluaran, penyesuaian, dan nilai sisa per barang.</p></div><div class="kartu-head-actions"><span class="status-pill" id="reportResultCount">0 barang</span><button class="ghost" type="button" id="reportPrint">Cetak Laporan</button></div></div>'+
+    '<div class="report-filter-bar inventory-report-filters">'+
+      '<label>Tanggal Awal<input id="reportFrom" type="date" value="'+REPORT_DEFAULT_FROM+'"></label>'+
+      '<label>Tanggal Akhir / Posisi Stok<input id="reportTo" type="date" value="'+today+'"></label>'+
+      '<div class="search-box"><span aria-hidden="true">⌕</span><input id="reportSearch" type="search" placeholder="Cari kode, nama, spesifikasi barang..."></div>'+
+      '<label>Kategori<select id="reportCategory"><option value="">Semua kategori</option>'+categoryOptions+'</select></label>'+
+      '<label>Status Stok<select id="reportStockStatus"><option value="">Semua status</option><option value="Aman">Stok aman</option><option value="Menipis">Stok menipis</option><option value="Habis">Stok habis</option><option value="Diarsipkan">Barang diarsipkan</option></select></label>'+
+      '<button type="button" class="ghost btn-sm report-reset-button" id="reportResetFilters">Reset Filter</button>'+
+    '</div>'+
+    '<div class="report-period-caption" id="reportPeriodCaption">Periode '+fmtDate(REPORT_DEFAULT_FROM)+' s.d. '+fmtDate(today)+'</div>'+
+    '<div id="reportRangeWarning" class="alert-box warning" style="display:none"></div><div id="reportFifoWarning" class="alert-box warning" style="display:none"></div>'+
+    '<div class="report-summary-grid inventory-report-summary">'+
+      '<div class="kartu-summary"><small>Jenis Barang</small><strong id="reportTotalItems">0</strong></div>'+
+      '<div class="kartu-summary"><small>Nilai Saldo Awal</small><strong id="reportOpeningValue">Rp0</strong></div>'+
+      '<div class="kartu-summary"><small>Nilai Penambahan</small><strong id="reportAddedValue">Rp0</strong></div>'+
+      '<div class="kartu-summary"><small>Nilai Pengeluaran / HPP</small><strong id="reportIssuedValue">Rp0</strong></div>'+
+      '<div class="kartu-summary"><small>Nilai Penyesuaian</small><strong id="reportAdjustmentValue">Rp0</strong></div>'+
+      '<div class="kartu-summary"><small>Nilai Sisa Persediaan</small><strong id="reportEndingValue">Rp0</strong></div>'+
+      '<div class="kartu-summary"><small>Barang Menipis / Habis</small><strong id="reportLowCount">0</strong></div>'+
+    '</div>'+
+    '<section class="report-detail-breakdown inventory-position-breakdown"><div class="section-head"><div><h3>Rincian Posisi Persediaan per Barang</h3><p>Jumlah ditampilkan per satuan barang. Nilai sisa barang umum menggunakan lapisan FIFO pada tanggal laporan.</p></div></div>'+
+      '<div class="table-wrap"><table id="laporanPosisiTable" data-custom-filter="1"><thead><tr>'+
+        '<th>No.</th><th>Kode Barang</th><th>Nama Barang</th><th>Keterangan</th><th>Kategori</th><th>Satuan</th>'+
+        '<th>Saldo Awal</th><th>Nominal Saldo Awal</th><th>Penambahan</th><th>Nominal Penambahan</th>'+
+        '<th>Pengeluaran</th><th>Nominal Pengeluaran / HPP</th><th>Penyesuaian (+/-)</th><th>Nominal Penyesuaian</th>'+
+        '<th>Sisa</th><th>Nominal Sisa</th><th>Status</th>'+
+      '</tr></thead><tbody></tbody></table></div>'+
+      '<p class="report-footnote">* Nominal pengeluaran yang tidak memiliki alokasi FIFO lengkap tidak diperkirakan. Kuantitas antarbarang tidak dijumlahkan karena satuannya berbeda.</p></section></section>';
 }
 function applyLaporanFilter(){
-  const from=$('reportFrom')?.value||'',to=$('reportTo')?.value||'',type=$('reportType')?.value||'',category=$('reportCategory')?.value||'';
+  const data=window.__sipbInventoryReportData;if(!data)return;
+  const from=$('reportFrom')?.value||REPORT_DEFAULT_FROM,to=$('reportTo')?.value||localDate();
+  const search=$('reportSearch')?.value||'',category=$('reportCategory')?.value||'',selectedStatus=$('reportStockStatus')?.value||'';
   const invalidRange=!!(from&&to&&from>to);
-  const rows=invalidRange?[]:(window.__sipbReportRows||[]).filter(r=>(!from||String(r.date)>=from)&&(!to||String(r.date)<=to)&&(!type||r.type===type)&&(!category||r.category===category));
   const rangeWarning=$('reportRangeWarning');
   if(rangeWarning){rangeWarning.style.display=invalidRange?'block':'none';rangeWarning.textContent=invalidRange?'Tanggal awal tidak boleh melewati tanggal akhir. Periksa kembali rentang tanggal laporan.':'';}
-  const body=$('laporanTable')?.tBodies?.[0];
-  if(body)body.innerHTML=rows.length?rows.map(r=>{
-    const valueCell=r.value===null||r.value===undefined
-      ?(r.type==='KELUAR'?'<span class="badge-soft warning">FIFO belum lengkap</span>':'-')
-      :rupiah(r.value);
-    return '<tr><td>'+fmtDate(r.date)+'</td><td><span class="badge-soft '+(r.type==='MASUK'?'success':'')+'">'+reportTypeLabel(r.type)+'</span></td><td><strong>'+esc(r.barang)+'</strong></td><td>'+esc(r.category)+'</td><td class="'+(r.type==='OPNAME'&&r.qty<0?'stock low':'')+'">'+(r.type==='OPNAME'&&r.qty>0?'+':'')+r.qty+'</td><td>'+esc(r.unit)+'</td><td>'+valueCell+'</td><td>'+esc(r.party)+'</td><td>'+esc(r.target)+'</td><td>'+esc(r.note)+'</td></tr>';
-  }).join(''):emptyRow(10);
-  const totalIn=rows.filter(r=>r.type==='MASUK').length;
-  const totalOut=rows.filter(r=>r.type==='KELUAR').length;
-  const adj=rows.filter(r=>r.type==='OPNAME').length;
-  const valueIn=rows.filter(r=>r.type==='MASUK').reduce((n,r)=>n+(Number(r.value)||0),0);
-  const outgoingRows=rows.filter(r=>r.type==='KELUAR');
-  const valueOut=outgoingRows.reduce((n,r)=>n+(r.value===null||r.value===undefined?0:Number(r.value)||0),0);
-  const missingFifo=outgoingRows.filter(r=>r.value===null||r.value===undefined).length;
-  $('reportTotal').textContent=rows.length.toLocaleString('id-ID');
-  $('reportIn').textContent=totalIn.toLocaleString('id-ID');
-  $('reportOut').textContent=totalOut.toLocaleString('id-ID');
-  $('reportAdj').textContent=(adj>0?'+':'')+adj.toLocaleString('id-ID');
-  $('reportValue').textContent=rupiah(valueIn);
-  $('reportOutValue').textContent=rupiah(valueOut);
-  const fifoWarning=$('reportFifoWarning');
-  if(fifoWarning){
-    fifoWarning.style.display=missingFifo?'block':'none';
-    fifoWarning.textContent=missingFifo
-      ?missingFifo+' transaksi keluar belum memiliki alokasi FIFO lengkap. Nilainya tidak ditebak dari harga terakhir; periksa Kartu Persediaan atau lakukan rekonsiliasi FIFO.'
-      :'';
-  }
-  const unitBuckets=new Map();
-  rows.forEach(r=>{
-    const unit=String(r.unit||'-').trim()||'-';
-    const bucket=unitBuckets.get(unit)||{inQty:0,outQty:0,adjustment:0};
-    if(r.type==='MASUK')bucket.inQty+=r.qty;
-    else if(r.type==='KELUAR')bucket.outQty+=r.qty;
-    else if(r.type==='OPNAME')bucket.adjustment+=r.qty;
-    unitBuckets.set(unit,bucket);
-  });
-  const unitBody=[...unitBuckets.entries()].sort((a,b)=>idCollator.compare(a[0],b[0])).map(([unit,b])=>
-    '<tr><td>'+esc(unit)+'</td><td>'+formatAngka(b.inQty)+'</td><td>'+formatAngka(b.outQty)+'</td><td>'+(b.adjustment>0?'+':'')+formatAngka(b.adjustment)+'</td></tr>'
-  ).join('');
-  const unitTableBody=$('laporanSatuanTable')?.tBodies?.[0];
-  if(unitTableBody){unitTableBody.innerHTML=unitBody||emptyRow(4);$('laporanSatuanTable').dataset.page='1';$('laporanSatuanTable').refreshPagination?.()}
-  const monthlyBuckets=new Map();
-  const rowDates=rows.map(r=>String(r.date||'')).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
-  const rangeStart=from||rowDates[0]||'',rangeEnd=to||rowDates[rowDates.length-1]||'';
-  if(rangeStart&&rangeEnd&&/^\d{4}-\d{2}-\d{2}$/.test(rangeStart)&&/^\d{4}-\d{2}-\d{2}$/.test(rangeEnd)){
-    const first=new Date(Number(rangeStart.slice(0,4)),Number(rangeStart.slice(5,7))-1,1);
-    const last=new Date(Number(rangeEnd.slice(0,4)),Number(rangeEnd.slice(5,7))-1,1);
-    let cursor=new Date(first),guard=0;
-    while(cursor<=last&&guard<120){
-      const key=cursor.getFullYear()+'-'+String(cursor.getMonth()+1).padStart(2,'0');
-      monthlyBuckets.set(key,{inLines:0,inValue:0,outLines:0,outValue:0,opnameLines:0,missingFifo:0});
-      cursor.setMonth(cursor.getMonth()+1);guard++;
+  const visible=[];let missingFifo=0,missingLayers=0;
+  if(!invalidRange)(data.barang||[]).forEach(item=>{
+    const itemId=Number(item.id),itemLayers=data.layersByBarang.get(itemId)||[],isKuasi=/kuasi/i.test(item.kategori?.nama_kategori||'');
+    let openingQty=0,openingValue=0,endingQty=0,endingValue=0;
+    itemLayers.forEach(layer=>{
+      const q0=data.openingLayerQty(layer,from),q1=data.remainingLayerAt(layer,to);
+      openingQty+=q0;openingValue+=q0*(Number(layer.harga_satuan)||0);
+      endingQty+=q1;endingValue+=q1*(Number(layer.harga_satuan)||0);
+    });
+    const receipts=(data.masuk||[]).filter(r=>Number(r.barang_id)===itemId&&r.tanggal_masuk>=from&&r.tanggal_masuk<=to&&
+      !(normalizeSearchText(r.sumber_dana||'')==='saldo awal'&&r.tanggal_masuk===from));
+    const incomingQty=receipts.reduce((n,r)=>n+(Number(r.jumlah)||0),0);
+    const incomingValue=receipts.reduce((n,r)=>n+(Number(r.jumlah)||0)*(Number(r.harga_satuan)||0),0);
+    const outgoing=(data.details||[]).filter(detail=>{
+      if(Number(detail.barang_id)!==itemId)return false;
+      const tx=data.txMap.get(Number(detail.transaksi_keluar_id));
+      return !!tx&&tx.tanggal_keluar>=from&&tx.tanggal_keluar<=to&&data.isActiveAtEnd(tx,to);
+    });
+    let outgoingQty=0,outgoingValue=0,itemMissingFifo=0;
+    outgoing.forEach(detail=>{
+      const qty=Number(detail.jumlah)||0;
+      const allocs=(data.allocationEvents||[]).filter(a=>a.eventType==='BARANG_KELUAR'&&Number(a.detail_barang_keluar_id)===Number(detail.id)&&data.activeAtDate(a,to));
+      const allocatedQty=allocs.reduce((n,a)=>n+(Number(a.jumlah)||0),0);
+      const allocatedValue=allocs.reduce((n,a)=>n+(Number(a.jumlah)||0)*(Number(a.harga_satuan)||0),0);
+      outgoingQty+=qty;
+      if(isKuasi)outgoingValue+=qty*(Number(item.harga_terakhir)||0);
+      else if(allocatedQty===qty)outgoingValue+=allocatedValue;
+      else itemMissingFifo++;
+    });
+    missingFifo+=itemMissingFifo;
+    const opnameRows=(data.opname||[]).filter(r=>Number(r.barang_id)===itemId&&r.tanggal_opname>=from&&r.tanggal_opname<=to);
+    const adjustmentQty=opnameRows.reduce((n,r)=>n+(Number(r.selisih)||0),0);
+    let adjustmentValue=0;
+    opnameRows.forEach(record=>{
+      const delta=Number(record.selisih)||0;
+      if(delta>0){
+        const addLayers=data.layersBySourceRef.get(Number(record.id))||[];
+        adjustmentValue+=addLayers.filter(layer=>Number(layer.barang_id)===itemId&&layer.tanggal_masuk<=to)
+          .reduce((n,layer)=>n+(Number(layer.jumlah_masuk)||0)*(Number(layer.harga_satuan)||0),0);
+      }else if(delta<0){
+        const consumed=(data.allocationEvents||[]).filter(a=>a.eventType==='OPNAME'&&Number(a.riwayat_opname_id)===Number(record.id)&&data.activeAtDate(a,to));
+        adjustmentValue-=consumed.reduce((n,a)=>n+(Number(a.jumlah)||0)*(Number(a.harga_satuan)||0),0);
+      }
+    });
+    if(!itemLayers.length){
+      missingLayers++;
+      const inBefore=(data.masuk||[]).filter(r=>Number(r.barang_id)===itemId&&(r.tanggal_masuk<from||(r.tanggal_masuk===from&&normalizeSearchText(r.sumber_dana||'')==='saldo awal'))).reduce((n,r)=>n+(Number(r.jumlah)||0),0);
+      const outBefore=(data.details||[]).filter(d=>{
+        if(Number(d.barang_id)!==itemId)return false;
+        const tx=data.txMap.get(Number(d.transaksi_keluar_id));
+        return !!tx&&tx.tanggal_keluar<from&&data.isActiveAtEnd(tx,reportPrevDate(from));
+      }).reduce((n,r)=>n+(Number(r.jumlah)||0),0);
+      const opBefore=(data.opname||[]).filter(r=>Number(r.barang_id)===itemId&&r.tanggal_opname<from).reduce((n,r)=>n+(Number(r.selisih)||0),0);
+      openingQty=inBefore-outBefore+opBefore;
+      const inEnd=(data.masuk||[]).filter(r=>Number(r.barang_id)===itemId&&r.tanggal_masuk<=to).reduce((n,r)=>n+(Number(r.jumlah)||0),0);
+      const outEnd=(data.details||[]).filter(d=>{
+        if(Number(d.barang_id)!==itemId)return false;
+        const tx=data.txMap.get(Number(d.transaksi_keluar_id));return !!tx&&data.isActiveAtEnd(tx,to);
+      }).reduce((n,r)=>n+(Number(r.jumlah)||0),0);
+      const opEnd=(data.opname||[]).filter(r=>Number(r.barang_id)===itemId&&r.tanggal_opname<=to).reduce((n,r)=>n+(Number(r.selisih)||0),0);
+      endingQty=inEnd-outEnd+opEnd;
+      const price=Number(item.harga_terakhir)||0;openingValue=openingQty*price;endingValue=endingQty*price;
     }
-  }
-  rows.forEach(r=>{
-    const key=String(r.date).slice(0,7);
-    const bucket=monthlyBuckets.get(key);
-    if(!bucket)return;
-    if(r.type==='MASUK'){bucket.inLines++;bucket.inValue+=Number(r.value)||0}
-    else if(r.type==='KELUAR'){
-      bucket.outLines++;
-      if(r.value===null||r.value===undefined)bucket.missingFifo++;
-      else bucket.outValue+=Number(r.value)||0;
-    }else if(r.type==='OPNAME')bucket.opnameLines++;
+    if(isKuasi&&!itemLayers.length&&to>=localDate()){endingQty=Number(item.sisa??endingQty);endingValue=endingQty*(Number(item.harga_terakhir)||0)}
+    const status=item.is_archived?'Diarsipkan':endingQty<=0?'Habis':endingQty<=Number(item.stok_minimum||0)?'Menipis':'Aman';
+    const haystack=[item.kode_barang,item.nama_barang,item.keterangan,item.satuan,item.merk,item.tipe,item.kategori?.nama_kategori].join(' ');
+    if(category&&String(item.kategori_id??'')!==category)return;
+    if(selectedStatus&&status!==selectedStatus)return;
+    if(!matchesSearch(haystack,search))return;
+    visible.push({item,openingQty,openingValue,incomingQty,incomingValue,outgoingQty,outgoingValue:itemMissingFifo?null:outgoingValue,
+      adjustmentQty,adjustmentValue,endingQty,endingValue,status,itemMissingFifo,sortCode:item.kode_barang||item.nama_barang||''});
   });
-  const monthlyBody=[...monthlyBuckets.entries()].map(([key,b])=>{
-    const [year,month]=key.split('-').map(Number);
-    const monthLabel=new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric'}).format(new Date(year,month-1,1));
-    return '<tr><td>'+esc(monthLabel)+'</td><td>'+formatAngka(b.inLines)+'</td><td>'+rupiah(b.inValue)+'</td><td>'+formatAngka(b.outLines)+'</td><td>'+rupiah(b.outValue)+(b.missingFifo?'*':'')+'</td><td>'+formatAngka(b.opnameLines)+'</td></tr>';
-  }).join('');
-  const monthlyTable=$('laporanPeriodikTable');
-  const monthlyTableBody=monthlyTable?.tBodies?.[0];
-  if(monthlyTableBody){
-    monthlyTableBody.innerHTML=monthlyBody||emptyRow(6);
-    monthlyTable.dataset.page='1';
-    monthlyTable.refreshPagination?.();
+  visible.sort((a,b)=>idCollator.compare(a.sortCode,b.sortCode)||idCollator.compare(a.item.nama_barang||'',b.item.nama_barang||''));
+  const body=$('laporanPosisiTable')?.tBodies?.[0];
+  if(body)body.innerHTML=visible.length?visible.map((r,index)=>{
+    const money=v=>rupiah(Number(v)||0),outValue=r.outgoingValue===null?'<span class="badge-soft warning">FIFO belum lengkap</span>':money(r.outgoingValue);
+    return '<tr data-sort-key="'+Number(r.item.id)+'">'+
+      '<td>'+formatAngka(index+1)+'</td><td><strong>'+esc(r.item.kode_barang||'-')+'</strong></td><td><strong>'+esc(r.item.nama_barang||'-')+'</strong></td>'+
+      '<td>'+esc(r.item.keterangan||'-')+'</td><td>'+esc(r.item.kategori?.nama_kategori||'Tanpa Kategori')+'</td><td>'+esc(r.item.satuan||'-')+'</td>'+
+      '<td class="num">'+formatAngka(r.openingQty)+'</td><td class="num">'+money(r.openingValue)+'</td>'+
+      '<td class="num">'+formatAngka(r.incomingQty)+'</td><td class="num">'+money(r.incomingValue)+'</td>'+
+      '<td class="num">'+formatAngka(r.outgoingQty)+'</td><td class="num">'+outValue+'</td>'+
+      '<td class="num '+(r.adjustmentQty<0?'stock low':'')+'">'+(r.adjustmentQty>0?'+':'')+formatAngka(r.adjustmentQty)+'</td>'+
+      '<td class="num">'+money(r.adjustmentValue)+'</td><td class="num '+(r.endingQty<=Number(r.item.stok_minimum||0)?'stock low':'')+'">'+formatAngka(r.endingQty)+'</td>'+
+      '<td class="num">'+money(r.endingValue)+'</td><td><span class="badge-soft '+(r.status==='Aman'?'success':r.status==='Diarsipkan'?'':'warning')+'">'+esc(r.status)+'</span></td></tr>';
+  }).join(''):emptyRow(17);
+  const sum=key=>visible.reduce((n,r)=>n+(Number(r[key])||0),0);
+  $('reportTotalItems').textContent=visible.length.toLocaleString('id-ID');
+  $('reportOpeningValue').textContent=rupiah(sum('openingValue'));
+  $('reportAddedValue').textContent=rupiah(sum('incomingValue'));
+  $('reportIssuedValue').textContent=rupiah(visible.reduce((n,r)=>n+(r.outgoingValue===null?0:Number(r.outgoingValue)||0),0));
+  $('reportAdjustmentValue').textContent=rupiah(sum('adjustmentValue'));
+  $('reportEndingValue').textContent=rupiah(sum('endingValue'));
+  $('reportLowCount').textContent=visible.filter(r=>['Menipis','Habis'].includes(r.status)).length.toLocaleString('id-ID');
+  $('reportResultCount').textContent=visible.length.toLocaleString('id-ID')+' barang';
+  const warning=$('reportFifoWarning');
+  if(warning){
+    warning.style.display=missingFifo||missingLayers?'block':'none';
+    warning.textContent=[missingFifo?missingFifo+' rincian pengeluaran belum memiliki alokasi FIFO lengkap; nominalnya tidak diperkirakan.':'',
+      missingLayers?missingLayers+' barang tidak memiliki lapisan FIFO; nominal saldo fallback memakai harga terakhir.':''].filter(Boolean).join(' ');
   }
-  const periodText=from&&to?fmtDate(from)+' s.d. '+fmtDate(to):'Rentang tanggal tidak ditentukan';
-  const mode=$('reportPeriod')?.selectedOptions?.[0]?.textContent||'Periode';
-  const subperiod=$('reportSubperiod')?.selectedOptions?.[0]?.textContent||'';
-  const year=$('reportYear')?.value||'';
-  const periodType=$('reportPeriod')?.value||'monthly';
-  const periodDescription=periodType==='custom'?'Rentang Tanggal Khusus':periodType==='annual'?'Tahunan '+year:[subperiod,year].filter(Boolean).join(' ');
-  const transactionFilter=$('reportType')?.selectedOptions?.[0]?.textContent||'Semua jenis';
-  const categoryFilter=$('reportCategory')?.selectedOptions?.[0]?.textContent||'Semua kategori';
-  if($('reportPeriodCaption'))$('reportPeriodCaption').textContent='Periode aktif: '+periodDescription+' ('+periodText+')';
-  if($('reportPrintPeriod'))$('reportPrintPeriod').textContent='Periode laporan: '+periodDescription+' ('+periodText+'). Jenis transaksi: '+transactionFilter+'. Kategori: '+categoryFilter+'.';
-  $('content')?.querySelector('.report-page .status-pill')?.replaceChildren(document.createTextNode(rows.length+' mutasi'));
-  const table=$('laporanTable');
-  if(table){table.dataset.page='1';table.refreshPagination?.()}
+  const period='Periode '+fmtDate(from)+' s.d. '+fmtDate(to)+' · Posisi stok per '+fmtDate(to);
+  $('reportPeriodCaption').textContent=period;$('reportPrintPeriod').textContent=period;
+  const table=$('laporanPosisiTable');if(table){table.dataset.page='1';table.refreshPagination?.()}
 }
 
 async function backupPage(){
