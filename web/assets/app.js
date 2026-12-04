@@ -36,6 +36,37 @@ document.addEventListener('input',e=>{
 });
 const fmtDate=v=>{if(!v)return '-';const s=String(v);const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);const d=m?new Date(Number(m[1]),Number(m[2])-1,Number(m[3])):new Date(v);return Number.isNaN(d.getTime())?'-':new Intl.DateTimeFormat('id-ID',{dateStyle:'medium'}).format(d)};
 const localDate=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const isoDateToDMY=value=>{const m=String(value??'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+const dmyDateToISO=value=>{
+  const m=String(value??'').trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if(!m)return '';
+  const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
+  if(year<1000||year>9999||month<1||month>12)return '';
+  const maxDay=new Date(Date.UTC(year,month,0)).getUTCDate();
+  if(day<1||day>maxDay)return '';
+  return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+};
+function bindDMYDateInput(input){
+  if(!input||input.dataset.dmyBound==='1')return;
+  input.dataset.dmyBound='1';
+  input.addEventListener('input',()=>{
+    const before=String(input.value??'');
+    const start=typeof input.selectionStart==='number'?input.selectionStart:before.length;
+    const digitIndex=before.slice(0,start).replace(/\D/g,'').length;
+    const digits=before.replace(/\D/g,'').slice(0,8);
+    const formatted=digits.length>4?digits.slice(0,2)+'/'+digits.slice(2,4)+'/'+digits.slice(4):digits.length>2?digits.slice(0,2)+'/'+digits.slice(2):digits;
+    if(before===formatted)return;
+    input.value=formatted;
+    let seen=0,position=0;
+    if(digitIndex>0){
+      for(let i=0;i<formatted.length;i++){
+        if(/\d/.test(formatted[i]))seen++;
+        if(seen>=digitIndex){position=i+1;break}
+      }
+    }
+    try{input.setSelectionRange(position,position)}catch(_){}
+  });
+}
 const $=id=>document.getElementById(id);
 function setTableRowMatch(row,matched){if(!row)return;row.dataset.tableFilterMatch=matched?'1':'0';row.style.display=matched?'':'none'}
 function refreshTableFilter(tableId){const table=$(tableId);if(!table)return;table.dataset.page='1';table.refreshPagination?.()}
@@ -801,12 +832,12 @@ async function barangMasukForm(){
   <label>Tipe <input id="m_tipe" value="-"></label><label>Merk <input id="m_merk" value="-"></label><label>Satuan <input id="m_satuan" placeholder="BUAH / PCS / KOTAK"></label>
   <label>Jumlah Masuk <input id="m_jumlah" type="text" inputmode="numeric" autocomplete="off" data-number-format="integer" min="1" value="1"></label><label>Harga Satuan <input id="m_harga" type="text" inputmode="numeric" autocomplete="off" data-number-format="integer" min="0" value="0"></label>
   <label>Sumber Dana <select id="m_sumber"><option>APBD</option><option>APBN</option><option>Lainnya</option></select></label>
-  <label>Tanggal Masuk <input id="m_tanggal" type="date" value="${localDate()}"></label>
+  <label>Tanggal Masuk <input id="m_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="${isoDateToDMY(localDate())}" required><small class="field-hint">Format tanggal: DD/MM/YYYY</small></label>
   <label>Nama Penyerah <input id="m_penyerah" required placeholder="Pihak ke Tiga"></label><label>Nama Penerima <input id="m_penerima" value="${esc(profile?.nama_lengkap||'')}"></label>
   <label class="field-wide">Keterangan / Spesifikasi <textarea id="m_keterangan" rows="3" maxlength="500" placeholder="Contoh: ukuran, warna, model, jenis, bahan, atau keterangan lain untuk membedakan nama barang yang sama"></textarea><small class="field-hint">Keterangan ini melekat pada transaksi Barang Masuk, bukan Data Barang.</small></label>
   </div><div id="masukKuasi" class="kuasi-box" style="display:none"><strong>📑 Batch Kuasi</strong><span>Isi rentang nomor seri yang diterima. Jumlah harus sama dengan rentang.</span><div class="form-grid"><label>No. Dus <input id="m_dus" placeholder="Contoh: 411"></label><label>No. Seri Awal <input id="m_awal" placeholder="A-001"></label><label>No. Seri Akhir <input id="m_akhir" placeholder="A-100"></label></div></div><div class="form-actions"><button class="primary" id="saveMasuk">Rekam & Tambah Stok</button><button class="ghost" id="cancelMasuk">Batal</button></div></section>`;
 }
-async function barangKeluarForm(){const [items,pegawai]=await Promise.all([fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true}))]);return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">DISTRIBUSI</span><h2>Rekam Barang Keluar</h2><p>Stok akan dikurangi setelah seluruh item lolos validasi.</p></div><button class="ghost" id="backKeluar">← Kembali</button></div><div class="form-grid"><label>Tanggal Keluar <input id="k_tanggal" type="date" value="${localDate()}"></label><label>Penyerah (Gudang) <select id="k_penyerah"><option value="">- Pilih penyerah -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penyerah <input id="k_penyerah_jabatan" readonly></label><label>NIP Penyerah <input id="k_penyerah_nip" readonly></label><label>Penerima (Pemohon) <select id="k_penerima"><option value="">- Pilih pegawai -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penerima <input id="k_jabatan" readonly></label><label>NIP Penerima <input id="k_nip" readonly></label><label>Tujuan / Ruangan <input id="k_tujuan" placeholder="Otomatis dari Unit Kerja/Ruangan Penerima; dapat diedit" required></label></div><div class="section-head compact"><div><h3>Daftar Barang</h3><p>Tambahkan satu atau beberapa item.</p></div><button class="ghost" id="addItemKeluar">＋ Tambah Item</button></div><div id="keluarItems"></div><div class="form-actions"><button class="primary" id="saveKeluar">Rekam Transaksi & Kurangi Stok</button><button class="ghost" id="cancelKeluar">Batal</button></div></section>`}
+async function barangKeluarForm(){const [items,pegawai]=await Promise.all([fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true}))]);return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">DISTRIBUSI</span><h2>Rekam Barang Keluar</h2><p>Stok akan dikurangi setelah seluruh item lolos validasi.</p></div><button class="ghost" id="backKeluar">← Kembali</button></div><div class="form-grid"><label>Tanggal Keluar <input id="k_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="${isoDateToDMY(localDate())}" required><small class="field-hint">Format tanggal: DD/MM/YYYY</small></label><label>Penyerah (Gudang) <select id="k_penyerah"><option value="">- Pilih penyerah -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penyerah <input id="k_penyerah_jabatan" readonly></label><label>NIP Penyerah <input id="k_penyerah_nip" readonly></label><label>Penerima (Pemohon) <select id="k_penerima"><option value="">- Pilih pegawai -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penerima <input id="k_jabatan" readonly></label><label>NIP Penerima <input id="k_nip" readonly></label><label>Tujuan / Ruangan <input id="k_tujuan" placeholder="Otomatis dari Unit Kerja/Ruangan Penerima; dapat diedit" required></label></div><div class="section-head compact"><div><h3>Daftar Barang</h3><p>Tambahkan satu atau beberapa item.</p></div><button class="ghost" id="addItemKeluar">＋ Tambah Item</button></div><div id="keluarItems"></div><div class="form-actions"><button class="primary" id="saveKeluar">Rekam Transaksi & Kurangi Stok</button><button class="ghost" id="cancelKeluar">Batal</button></div></section>`}
 
 function keluarItemRow(items){
   const id='ki_'+Math.random().toString(36).slice(2,9);
@@ -1589,7 +1620,7 @@ async function showCorrectionModal(type,id){
     box.innerHTML='<div class="modal-card"><div class="modal-head"><div><span class="eyebrow">KOREKSI PENERIMAAN</span><h2>Barang Masuk #'+r.id+'</h2><p>Perubahan stok dan nilai akan disimpan dalam satu proses.</p></div><button class="modal-close" aria-label="Tutup">×</button></div>'+
       '<form id="correctionMasukForm"><div class="form-grid correction-form-grid">'+
       '<label>Data Barang <select id="cm_barang" required>'+options+'</select></label>'+
-      '<label>Tanggal Masuk <input id="cm_tanggal" type="date" value="'+esc(r.tanggal_masuk||'')+'" required></label>'+
+      '<label>Tanggal Masuk <input id="cm_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="'+isoDateToDMY(r.tanggal_masuk)+'" required></label>'+
       '<label>Jumlah <input id="cm_jumlah" type="text" inputmode="numeric" data-number-format="integer" value="'+formatAngka(r.jumlah||0)+'" required></label>'+
       '<label>Harga Satuan <input id="cm_harga" type="text" inputmode="numeric" data-number-format="integer" value="'+formatAngka(r.harga_satuan||0)+'" required></label>'+
       '<label>Sumber Dana <select id="cm_sumber">'+sourceOptions+'</select></label>'+
@@ -1600,12 +1631,15 @@ async function showCorrectionModal(type,id){
       '<label class="field-wide">Alasan Koreksi <textarea id="cm_alasan" rows="3" minlength="8" maxlength="500" required placeholder="Contoh: Kesalahan input jumlah dan harga pada dokumen penerimaan."></textarea><small class="field-hint">Wajib diisi minimal 8 karakter. Data sebelum koreksi tetap disimpan.</small></label>'+
       '</div><div class="form-actions"><button class="primary" id="cm_save" type="submit">Simpan Koreksi</button><button class="ghost cm_cancel" type="button">Batal</button></div></form></div>';
     document.body.appendChild(box);
+    bindDMYDateInput($('cm_tanggal'));
     const close=()=>box.remove();box.querySelector('.modal-close').onclick=close;box.querySelector('.cm_cancel').onclick=close;box.onclick=e=>{if(e.target===box)close()};
     const updateTotal=()=>{$('cm_total').textContent=rupiah(parseAngka($('cm_jumlah').value)*parseAngka($('cm_harga').value))};
     $('cm_jumlah').addEventListener('input',updateTotal);$('cm_harga').addEventListener('input',updateTotal);
     box.querySelectorAll('[data-number-format]').forEach(el=>el.addEventListener('blur',()=>{el.value=formatAngka(parseAngka(el.value));updateTotal()}));
     $('correctionMasukForm').onsubmit=async e=>{
       e.preventDefault();
+      const tanggal=dmyDateToISO($('cm_tanggal').value);
+      if(!tanggal)return toast('Tanggal Masuk wajib diisi dengan tanggal yang valid dalam format DD/MM/YYYY.','error');
       const jumlah=parseAngka($('cm_jumlah').value),harga=parseAngka($('cm_harga').value),alasan=$('cm_alasan').value.trim();
       if(!Number.isInteger(jumlah)||jumlah<1)return toast('Jumlah harus bilangan bulat positif.','error');
       if(!Number.isFinite(harga)||harga<0)return toast('Harga satuan tidak valid.','error');
@@ -1615,7 +1649,7 @@ async function showCorrectionModal(type,id){
         const result=await client.rpc('correct_barang_masuk',{
           p_barang_masuk_id:Number(id),p_barang_id:Number($('cm_barang').value),
           p_jumlah:jumlah,p_harga_satuan:harga,p_sumber_dana:$('cm_sumber').value,
-          p_tanggal:$('cm_tanggal').value,p_nama_penyerah:$('cm_penyerah').value.trim(),
+          p_tanggal:tanggal,p_nama_penyerah:$('cm_penyerah').value.trim(),
           p_nama_penerima:$('cm_penerima').value.trim(),p_keterangan:$('cm_keterangan').value.trim()||null,
           p_alasan:alasan
         });
@@ -1640,7 +1674,7 @@ async function showCorrectionModal(type,id){
     const box=document.createElement('div');box.className='modal-backdrop';
     box.innerHTML='<div class="modal-card"><div class="modal-head"><div><span class="eyebrow">KOREKSI DISTRIBUSI</span><h2>Barang Keluar #'+tx.id+'</h2><p>Transaksi lama akan berstatus dibatalkan dan sistem membuat transaksi pengganti secara atomik.</p></div><button class="modal-close" aria-label="Tutup">×</button></div>'+
       '<form id="correctionKeluarForm"><div class="form-grid correction-form-grid">'+
-      '<label>Tanggal Keluar <input id="ce_tanggal" type="date" value="'+esc(tx.tanggal_keluar||'')+'" required></label>'+
+      '<label>Tanggal Keluar <input id="ce_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="'+isoDateToDMY(tx.tanggal_keluar)+'" required></label>'+
       '<label>Penyerah <input id="ce_penyerah" value="'+esc(tx.penyerah_nama||'')+'" required></label>'+
       '<label>Jabatan Penyerah <input id="ce_penyerah_jabatan" value="'+esc(tx.penyerah_jabatan||'')+'"></label>'+
       '<label>NIP Penyerah <input id="ce_penyerah_nip" value="'+esc(tx.penyerah_nip||'')+'"></label>'+
@@ -1654,6 +1688,7 @@ async function showCorrectionModal(type,id){
       '<label class="field-wide">Alasan Koreksi <textarea id="ce_alasan" rows="3" minlength="8" maxlength="500" required placeholder="Contoh: Penerima dan jumlah pada transaksi sebelumnya tidak sesuai Nota Dinas."></textarea><small class="field-hint">Transaksi lama tetap tersimpan sebagai DIBATALKAN. Nomor transaksi pengganti akan dibuat otomatis.</small></label>'+
       '<div class="form-actions"><button class="primary" id="ce_save" type="submit">Simpan Koreksi & Buat Transaksi Pengganti</button><button class="ghost ce_cancel" type="button">Batal</button></div></form></div>';
     document.body.appendChild(box);
+    bindDMYDateInput($('ce_tanggal'));
     const close=()=>box.remove();box.querySelector('.modal-close').onclick=close;box.querySelector('.ce_cancel').onclick=close;box.onclick=e=>{if(e.target===box)close()};
     const rowsBox=$('ce_items');
     $('ce_add').onclick=()=>rowsBox.insertAdjacentHTML('beforeend',makeRow('',1));
@@ -1661,6 +1696,8 @@ async function showCorrectionModal(type,id){
     rowsBox.addEventListener('focusout',e=>{if(e.target.classList.contains('ce_jumlah'))e.target.value=formatAngka(parseAngka(e.target.value))});
     $('correctionKeluarForm').onsubmit=async e=>{
       e.preventDefault();
+      const tanggal=dmyDateToISO($('ce_tanggal').value);
+      if(!tanggal)return toast('Tanggal Keluar wajib diisi dengan tanggal yang valid dalam format DD/MM/YYYY.','error');
       const itemRows=[...rowsBox.querySelectorAll('.correction-item-row')].map(row=>({
         barang_id:Number(row.querySelector('.ce_barang').value),
         jumlah:parseAngka(row.querySelector('.ce_jumlah').value)
@@ -1678,7 +1715,7 @@ async function showCorrectionModal(type,id){
       const btn=$('ce_save');btn.disabled=true;btn.textContent='Memproses koreksi...';
       try{
         const result=await client.rpc('correct_barang_keluar',{
-          p_transaksi_id:Number(id),p_tanggal:$('ce_tanggal').value,
+          p_transaksi_id:Number(id),p_tanggal:tanggal,
           p_penyerah_nama:$('ce_penyerah').value.trim(),
           p_penyerah_jabatan:$('ce_penyerah_jabatan').value.trim()||null,
           p_penyerah_nip:$('ce_penyerah_nip').value.trim()||null,
@@ -2240,6 +2277,7 @@ async function bindKeluarForm(){
   ]);
   $('backKeluar').onclick=()=>renderApp('dashboard');
   $('cancelKeluar').onclick=()=>renderApp('dashboard');
+  bindDMYDateInput($('k_tanggal'));
 
   const fillPegawai=(selectId,jabatanId,nipId,tujuanId=null)=>{
     const select=$(selectId), jabatan=$(jabatanId), nip=$(nipId), tujuan=tujuanId?$(tujuanId):null;
@@ -2343,6 +2381,8 @@ async function bindKeluarForm(){
   add();
   $('addItemKeluar').onclick=add;
   $('saveKeluar').onclick=async()=>{
+    const tanggal=dmyDateToISO($('k_tanggal').value);
+    if(!tanggal)return toast('Tanggal Keluar wajib diisi dengan tanggal yang valid dalam format DD/MM/YYYY.','error');
     const penyerah=$('k_penyerah').value.trim(),penerima=$('k_penerima').value.trim(),tujuan=$('k_tujuan').value.trim();
     if(!penyerah)return toast('Pilih penyerah barang.','error');
     if(!penerima)return toast('Pilih penerima barang.','error');
@@ -2365,7 +2405,7 @@ async function bindKeluarForm(){
     const btn=$('saveKeluar');btn.disabled=true;btn.textContent='Memproses transaksi...';
     try{
       const result=await client.rpc('record_barang_keluar',{
-        p_tanggal:$('k_tanggal').value,
+        p_tanggal:tanggal,
         p_penyerah_nama:penyerah,
         p_penyerah_jabatan:$('k_penyerah_jabatan').value.trim()||null,
         p_penyerah_nip:$('k_penyerah_nip').value.trim()||null,
@@ -2383,6 +2423,7 @@ async function bindKeluarForm(){
 }
 async function bindMasukForm(){
   const existingGoods=await fetchAllSipbRows('barang','id,kode_barang,nama_barang');
+  bindDMYDateInput($('m_tanggal'));
   $('backMasuk').onclick=()=>renderApp('dashboard');
   $('cancelMasuk').onclick=()=>renderApp('dashboard');
   const toggle=()=>{
@@ -2432,12 +2473,12 @@ async function bindMasukForm(){
     if(harga<0||Number.isNaN(harga))return toast('Harga tidak valid.','error');
     const kodeInput=$('m_kode').value.trim();
     const keterangan=$('m_keterangan').value.trim();
-    const tanggal=$('m_tanggal').value;
+    const tanggal=dmyDateToISO($('m_tanggal').value);
     if(!existing&&!nama)return toast('Pilih barang atau isi nama barang baru.','error');
     if(!existing&&!Number($('m_kat').value))return toast('Kategori barang baru wajib dipilih.','error');
     if(!existing&&!kodeInput)return toast('Kode Barang wajib diisi untuk barang baru.','error');
     if(keterangan.length>500)return toast('Keterangan maksimal 500 karakter.','error');
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(tanggal))return toast('Tanggal Masuk tidak valid.','error');
+    if(!tanggal)return toast('Tanggal Masuk wajib diisi dengan tanggal yang valid dalam format DD/MM/YYYY.','error');
     const selected=$('m_barang').selectedOptions[0];
     const masterKode=String(selected?.dataset.kode||'').trim();
     if(existing&&kodeInput.toLowerCase()!==masterKode.toLowerCase())return toast('Kode Barang tidak boleh diubah dari Barang Masuk.','error');
