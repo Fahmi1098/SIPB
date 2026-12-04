@@ -6258,3 +6258,101 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
   .report-unit-breakdown p{font-size:8pt!important;margin:0 0 5px!important;color:#333!important}
   .report-unit-breakdown .table-wrap{overflow:visible!important;max-height:none!important}
 }
+
+
+/* Laporan posisi persediaan per barang */
+.inventory-report-filters{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:end;
+}
+.inventory-report-filters .search-box{min-width:0}
+.inventory-report-filters .search-box input{width:100%;min-width:0}
+.inventory-report-filters label{min-width:0}
+.inventory-report-summary{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.inventory-position-breakdown{
+  margin-top:16px;
+}
+.inventory-position-breakdown .table-wrap{
+  width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+}
+#laporanPosisiTable{
+  width:100%;
+  min-width:1900px;
+  border-collapse:separate;
+  border-spacing:0;
+  table-layout:auto;
+  font-variant-numeric:tabular-nums;
+}
+#laporanPosisiTable th,
+#laporanPosisiTable td{
+  padding:9px 10px;
+  font-size:.68rem;
+  line-height:1.35;
+  vertical-align:middle;
+  white-space:normal;
+}
+#laporanPosisiTable th{
+  white-space:normal;
+  text-align:center;
+}
+#laporanPosisiTable td.num{
+  text-align:right;
+  white-space:nowrap;
+}
+#laporanPosisiTable td:nth-child(2),
+#laporanPosisiTable td:nth-child(6),
+#laporanPosisiTable td:nth-child(7),
+#laporanPosisiTable td:nth-child(9),
+#laporanPosisiTable td:nth-child(11),
+#laporanPosisiTable td:nth-child(13),
+#laporanPosisiTable td:nth-child(15){
+  white-space:nowrap;
+}
+.inventory-report-page .report-period-caption{
+  margin-top:8px;
+}
+.inventory-report-page .report-summary-grid{
+  margin-top:12px;
+}
+.inventory-report-page .report-footnote{
+  margin-top:10px;
+}
+:root[data-theme="dark"] .inventory-report-filters{
+  color:#9fb0c3;
+}
+@media(max-width:1100px){
+  .inventory-report-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .inventory-report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .inventory-report-filters,.inventory-report-summary{grid-template-columns:1fr}
+  .inventory-report-filters .search-box{width:100%}
+}
+@media print{
+  .inventory-report-filters{display:none!important}
+  .inventory-report-page .report-period-caption{display:block!important;margin:0 0 8px!important}
+  .inventory-report-summary{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .inventory-position-breakdown{break-before:page!important;page-break-before:always!important;margin:0!important;padding:0!important;border:0!important}
+  .inventory-position-breakdown .section-head{display:block!important;margin:0 0 6px!important}
+  .inventory-position-breakdown .table-wrap{overflow:visible!important;max-height:none!important}
+  #laporanPosisiTable{
+    min-width:0!important;
+    width:100%!important;
+    table-layout:fixed!important;
+    page:auto;
+  }
+  #laporanPosisiTable th,#laporanPosisiTable td{
+    padding:3px 3px!important;
+    font-size:6.1pt!important;
+    line-height:1.15!important;
+    overflow-wrap:anywhere!important;
+    white-space:normal!important;
+  }
+  #laporanPosisiTable td.num{text-align:right!important}
+  #laporanPosisiTable tr{break-inside:avoid!important;page-break-inside:avoid!important}
+}
