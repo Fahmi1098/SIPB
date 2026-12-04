@@ -1260,9 +1260,11 @@ function applyLaporanFilter(){
   const unitTableBody=$('laporanSatuanTable')?.tBodies?.[0];
   if(unitTableBody){unitTableBody.innerHTML=unitBody||emptyRow(4);$('laporanSatuanTable').dataset.page='1';$('laporanSatuanTable').refreshPagination?.()}
   const monthlyBuckets=new Map();
-  if(from&&to&&/^\d{4}-\d{2}-\d{2}$/.test(from)&&/^\d{4}-\d{2}-\d{2}$/.test(to)){
-    const first=new Date(Number(from.slice(0,4)),Number(from.slice(5,7))-1,1);
-    const last=new Date(Number(to.slice(0,4)),Number(to.slice(5,7))-1,1);
+  const rowDates=rows.map(r=>String(r.date||'')).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
+  const rangeStart=from||rowDates[0]||'',rangeEnd=to||rowDates[rowDates.length-1]||'';
+  if(rangeStart&&rangeEnd&&/^\d{4}-\d{2}-\d{2}$/.test(rangeStart)&&/^\d{4}-\d{2}-\d{2}$/.test(rangeEnd)){
+    const first=new Date(Number(rangeStart.slice(0,4)),Number(rangeStart.slice(5,7))-1,1);
+    const last=new Date(Number(rangeEnd.slice(0,4)),Number(rangeEnd.slice(5,7))-1,1);
     let cursor=new Date(first),guard=0;
     while(cursor<=last&&guard<120){
       const key=cursor.getFullYear()+'-'+String(cursor.getMonth()+1).padStart(2,'0');
@@ -1478,11 +1480,16 @@ async function riwayatPage(){
     profile?.role==='admin'?fetchAllSipbRows('sipb_transaction_audit','*',q=>q.order('created_at',{ascending:false})):Promise.resolve([])
   ]);
   const activeHistoryDetails=(keluar||[]).filter(r=>(r.status||'AKTIF')==='AKTIF').flatMap(r=>r.detail_barang_keluar||[]);
-  const historyAllocations=await fetchAllSipbRowsByValues(
-    'sipb_fifo_allocations','detail_barang_keluar_id,jumlah,harga_satuan,reversed_at',
-    'detail_barang_keluar_id',activeHistoryDetails.map(d=>d.id),
-    q=>q.eq('source_type','BARANG_KELUAR').is('reversed_at',null)
-  );
+  let historyAllocations=[];
+  try{
+    historyAllocations=await fetchAllSipbRowsByValues(
+      'sipb_fifo_allocations','detail_barang_keluar_id,jumlah,harga_satuan,reversed_at',
+      'detail_barang_keluar_id',activeHistoryDetails.map(d=>d.id),
+      q=>q.eq('source_type','BARANG_KELUAR').is('reversed_at',null)
+    );
+  }catch(error){
+    console.warn('Data HPP FIFO pada Riwayat belum dapat dimuat:',error);
+  }
   const historyFifoByDetail=new Map();
   (historyAllocations||[]).forEach(a=>{
     const key=Number(a.detail_barang_keluar_id),current=historyFifoByDetail.get(key)||{qty:0,value:0};
