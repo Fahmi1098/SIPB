@@ -279,15 +279,21 @@ function enhanceTables(scope=document){
       search.className='search-box table-filter-search-box';
       search.innerHTML='<span aria-hidden="true">⌕</span><input class="table-filter-search" type="search" placeholder="Cari di tabel...">';
       toolbar.insertBefore(search,toolbar.firstChild);
-      search.querySelector('input').addEventListener('input',e=>{
-        const q=e.target.value;
+      const searchInput=search.querySelector('input');
+      const reset=document.createElement('button');
+      reset.type='button';reset.className='btn-sm ghost table-filter-reset';reset.textContent='Reset';reset.title='Hapus pencarian tabel';
+      search.appendChild(reset);
+      const applyGenericSearch=()=>{
+        const q=searchInput.value;
         table.tBodies?.[0]?.querySelectorAll('tr').forEach(row=>{
           if(row.querySelector('.empty'))return;
-          row.dataset.tableSearchMatch=matchesSearch(row.textContent,q)?'1':'0';
+          const searchable=row.dataset.search??row.textContent;
+          row.dataset.tableSearchMatch=matchesSearch(searchable,q)?'1':'0';
         });
-        table.dataset.page='1';
-        table.refreshPagination?.();
-      });
+        table.dataset.page='1';table.refreshPagination?.();
+      };
+      searchInput.addEventListener('input',applyGenericSearch);
+      reset.addEventListener('click',()=>{searchInput.value='';applyGenericSearch();searchInput.focus()});
     }
     if(!toolbar.querySelector('.table-export-actions')){
       const actions=document.createElement('div');
@@ -873,7 +879,7 @@ async function stockOpnamePage(){
   }).join('');
   return '<section class="card page-card"><div class="section-head"><div><span class="eyebrow">PERSEDIAAN</span><h2>Stock Opname</h2><p>Penyesuaian stok fisik terhadap stok sistem.</p></div><button class="primary" id="addOpname">＋ Rekam Stock Opname</button></div>'+
     '<div class="filter-bar"><div class="search-box">⌕<input id="opnameSearch" type="search" placeholder="Cari tanggal, barang, kode, petugas, atau keterangan..."></div>'+
-    '<label class="table-sort-control"><span>Dari</span><input id="opnameFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="opnameTo" type="date"></label><button type="button" class="ghost btn-sm filter-reset" id="opnameResetFilters">Reset Filter</button><span class="result-count" id="opnameResultCount">'+(rows||[]).length+' data</span></div>'+
+    '<label class="table-sort-control"><span>Dari</span><input id="opnameFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="opnameTo" type="date"></label><button type="button" class="ghost btn-sm filter-reset" id="opnameResetFilters">Reset Filter</button><span class="result-count" id="opnameResultCount">'+(rows||[]).length+' data</span></div><div id="opnameRangeWarning" class="alert-box warning" style="display:none"></div>'+
     '<div class="table-wrap"><table id="stockOpnameTable"><thead><tr><th>Tanggal</th><th>Barang</th><th>Sistem</th><th>Fisik</th><th>Selisih</th><th>Petugas</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>'+(tableRows||emptyRow(8))+'</tbody></table></div></section>';
 }
 
@@ -1167,14 +1173,21 @@ async function laporanPage(){
       '<div class="kartu-summary"><small>Nilai Sisa Persediaan</small><strong id="reportEndingValue">Rp0</strong></div>'+
       '<div class="kartu-summary"><small>Barang Menipis / Habis</small><strong id="reportLowCount">0</strong></div>'+
     '</div>'+
-    '<section class="report-detail-breakdown inventory-position-breakdown"><div class="section-head"><div><h3>Rincian Posisi Persediaan per Barang</h3><p>Jumlah ditampilkan per satuan barang. Nilai sisa barang umum menggunakan lapisan FIFO pada tanggal laporan.</p></div></div>'+
+    '<section class="report-unit-breakdown inventory-unit-breakdown"><div class="section-head"><div><h3>Rekap Jumlah per Satuan</h3><p>Kuantitas dijumlahkan hanya untuk satuan yang sama agar jumlah buah, dus, rim, dan satuan lainnya tidak tercampur.</p></div></div>'+
+      '<div class="table-wrap"><table id="laporanSatuanTable"><thead><tr><th>Satuan</th><th>Saldo Awal</th><th>Penambahan</th><th>Pengeluaran</th><th>Penyesuaian (+/-)</th><th>Sisa Akhir</th></tr></thead><tbody></tbody></table></div></section>'+
+    '<section class="report-detail-breakdown inventory-position-breakdown"><div class="section-head"><div><h3>Rincian Posisi Persediaan per Barang</h3><p>Rincian jumlah dan nominal per barang, termasuk sisa akhir dan nilai persediaan pada tanggal laporan.</p></div></div>'+
       '<div class="table-wrap"><table id="laporanPosisiTable" data-custom-filter="1"><thead><tr>'+
         '<th>No.</th><th>Kode Barang</th><th>Nama Barang</th><th>Keterangan</th><th>Kategori</th><th>Satuan</th>'+
-        '<th>Saldo Awal</th><th>Nominal Saldo Awal</th><th>Penambahan</th><th>Nominal Penambahan</th>'+
-        '<th>Pengeluaran</th><th>Nominal Pengeluaran / HPP</th><th>Penyesuaian (+/-)</th><th>Nominal Penyesuaian</th>'+
-        '<th>Sisa</th><th>Nominal Sisa</th><th>Status</th>'+
-      '</tr></thead><tbody></tbody></table></div>'+
-      '<p class="report-footnote">* Nominal pengeluaran yang tidak memiliki alokasi FIFO lengkap tidak diperkirakan. Kuantitas antarbarang tidak dijumlahkan karena satuannya berbeda.</p></section></section>';
+        '<th>Saldo Awal (Jumlah)</th><th>Saldo Awal (Nominal)</th><th>Penambahan (Jumlah)</th><th>Penambahan (Nominal)</th>'+
+        '<th>Pengeluaran (Jumlah)</th><th>Pengeluaran (Nominal / HPP)</th><th>Penyesuaian (Jumlah +/-)</th><th>Penyesuaian (Nominal)</th>'+
+        '<th>Sisa Akhir (Jumlah)</th><th>Sisa Akhir (Nominal)</th><th>Status Stok</th>'+
+      '</tr></thead><tbody></tbody><tfoot><tr>'+
+        '<th colspan="6">TOTAL NOMINAL · KUANTITAS TIDAK DIJUMLAHKAN</th>'+
+        '<th>—</th><th id="reportTotalOpeningValue">Rp0</th><th>—</th><th id="reportTotalIncomingValue">Rp0</th>'+
+        '<th>—</th><th id="reportTotalOutgoingValue">Rp0</th><th>—</th><th id="reportTotalAdjustmentValue">Rp0</th>'+
+        '<th>—</th><th id="reportTotalEndingValue">Rp0</th><th>—</th>'+
+      '</tr></tfoot></table></div>'+
+      '<p class="report-footnote">* Nominal pengeluaran yang tidak memiliki alokasi FIFO lengkap tidak diperkirakan. Kuantitas agregat disediakan di tabel Rekap Jumlah per Satuan.</p></section></section>';
 }
 function applyLaporanFilter(){
   const data=window.__sipbInventoryReportData;if(!data)return;
@@ -1270,6 +1283,24 @@ function applyLaporanFilter(){
       '<td class="num">'+money(r.endingValue)+'</td><td><span class="badge-soft '+(r.status==='Aman'?'success':r.status==='Diarsipkan'?'':'warning')+'">'+esc(r.status)+'</span></td></tr>';
   }).join(''):emptyRow(17);
   const sum=key=>visible.reduce((n,r)=>n+(Number(r[key])||0),0);
+  const unitTotals=new Map();
+  visible.forEach(r=>{
+    const unit=String(r.item.satuan||'-').trim()||'-';
+    const bucket=unitTotals.get(unit)||{opening:0,incoming:0,outgoing:0,adjustment:0,ending:0};
+    bucket.opening+=Number(r.openingQty)||0;bucket.incoming+=Number(r.incomingQty)||0;
+    bucket.outgoing+=Number(r.outgoingQty)||0;bucket.adjustment+=Number(r.adjustmentQty)||0;
+    bucket.ending+=Number(r.endingQty)||0;unitTotals.set(unit,bucket);
+  });
+  const unitBody=[...unitTotals.entries()].sort((a,b)=>idCollator.compare(a[0],b[0])).map(([unit,v])=>
+    '<tr><td><strong>'+esc(unit)+'</strong></td><td class="num">'+formatAngka(v.opening)+'</td><td class="num">'+formatAngka(v.incoming)+'</td><td class="num">'+formatAngka(v.outgoing)+'</td><td class="num">'+(v.adjustment>0?'+':'')+formatAngka(v.adjustment)+'</td><td class="num">'+formatAngka(v.ending)+'</td></tr>'
+  ).join('');
+  const unitBodyEl=$('laporanSatuanTable')?.tBodies?.[0];
+  if(unitBodyEl){unitBodyEl.innerHTML=unitBody||emptyRow(6);$('laporanSatuanTable').dataset.page='1';$('laporanSatuanTable').refreshPagination?.()}
+  $('reportTotalOpeningValue').textContent=rupiah(sum('openingValue'));
+  $('reportTotalIncomingValue').textContent=rupiah(sum('incomingValue'));
+  $('reportTotalOutgoingValue').textContent=rupiah(visible.reduce((n,r)=>n+(r.outgoingValue===null?0:Number(r.outgoingValue)||0),0));
+  $('reportTotalAdjustmentValue').textContent=rupiah(sum('adjustmentValue'));
+  $('reportTotalEndingValue').textContent=rupiah(sum('endingValue'));
   $('reportTotalItems').textContent=visible.length.toLocaleString('id-ID');
   $('reportOpeningValue').textContent=rupiah(sum('openingValue'));
   $('reportAddedValue').textContent=rupiah(sum('incomingValue'));
@@ -1528,13 +1559,13 @@ async function riwayatPage(){
       correctionAction+cancelAction+printAction+'</div></td></tr>';
   }).join('');
 
-  return '<section class="card page-card history-page"><div class="section-head"><div><span class="eyebrow">RIWAYAT PERSEDIAAN</span><h2>Riwayat Transaksi</h2><p>Telusuri penerimaan, pengeluaran, Stock Opname, dan audit perubahan. Detail pengeluaran menampilkan HPP berdasarkan alokasi FIFO yang valid.</p></div><span class="status-pill">'+rows.length+' transaksi</span></div>'+
+  return '<section class="card page-card history-page"><div class="section-head"><div><span class="eyebrow">RIWAYAT PERSEDIAAN</span><h2>Riwayat Transaksi</h2><p>Telusuri penerimaan, pengeluaran, dan Stock Opname. Detail pengeluaran menampilkan HPP berdasarkan alokasi FIFO yang valid.</p></div><span class="status-pill">'+rows.length+' transaksi</span></div>'+
     '<div class="history-summary-grid"><div class="history-summary-card"><small>Total Transaksi</small><strong>'+historyCounts.total.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Masuk</small><strong>'+historyCounts.masuk.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Keluar Aktif</small><strong>'+historyCounts.keluar.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Stock Opname</small><strong>'+historyCounts.opname.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Transaksi Dibatalkan</small><strong>'+historyCounts.canceled.toLocaleString('id-ID')+'</strong></div></div>'+
     '<div class="filter-bar history-filter-bar"><div class="search-box">⌕<input id="historySearch" type="search" placeholder="Cari nomor, kode, nama barang, pihak, tujuan, atau dokumen..."></div>'+
     '<select id="historyType"><option value="">Semua transaksi</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select>'+
     '<select id="historyStatus"><option value="">Semua status</option><option value="AKTIF">Aktif</option><option value="DIBATALKAN">Dibatalkan</option><option value="DICATAT">Dicatat</option></select>'+
     '<select id="historyCategory"><option value="">Semua kategori</option>'+historyCategories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select>'+
-    '<label class="table-sort-control"><span>Dari</span><input id="historyFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="historyTo" type="date"></label><button type="button" class="ghost btn-sm" id="historyResetFilters">Reset Filter</button><span class="result-count" id="historyResultCount">'+rows.length+' transaksi</span></div>'+
+    '<label class="table-sort-control"><span>Dari</span><input id="historyFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="historyTo" type="date"></label><button type="button" class="ghost btn-sm" id="historyResetFilters">Reset Filter</button><span class="result-count" id="historyResultCount">'+rows.length+' transaksi</span></div><div id="historyRangeWarning" class="alert-box warning" style="display:none"></div>'+
     '<div class="table-wrap"><table id="historyTable"><thead><tr><th>Jenis</th><th>Tanggal</th><th>No.</th><th>Pihak</th><th>Tujuan/Penerima</th><th>Dokumen</th><th>Item</th><th>Status</th><th>Aksi</th></tr></thead>'+
     '<tbody>'+tableRows+(tableRows?'':emptyRow(9))+'</tbody></table></div></section>';
 }
@@ -1851,30 +1882,19 @@ function renderDashboardCharts(){
 
 function bind(page){
   if(page==='laporan'){
-    ['reportType','reportCategory'].forEach(id=>$(id)?.addEventListener('change',applyLaporanFilter));
-    ['reportFrom','reportTo'].forEach(id=>$(id)?.addEventListener('change',()=>{
-      if($('reportPeriod'))$('reportPeriod').value='custom';
-      if($('reportSubperiodWrap'))$('reportSubperiodWrap').hidden=true;
-      applyLaporanFilter();
-    }));
+    const apply=()=>applyLaporanFilter();
+    $('reportSearch')?.addEventListener('input',apply);
+    ['reportFrom','reportTo','reportCategory','reportStockStatus'].forEach(id=>$(id)?.addEventListener('change',apply));
     $('reportResetFilters')?.addEventListener('click',()=>{
-      const now=new Date();
-      if($('reportType'))$('reportType').value='';
+      if($('reportFrom'))$('reportFrom').value=REPORT_DEFAULT_FROM;
+      if($('reportTo'))$('reportTo').value=localDate();
+      if($('reportSearch'))$('reportSearch').value='';
       if($('reportCategory'))$('reportCategory').value='';
-      if($('reportPeriod'))$('reportPeriod').value='monthly';
-      if($('reportYear'))$('reportYear').value=String(now.getFullYear());
-      if($('reportSubperiod'))$('reportSubperiod').value=String(now.getMonth()+1);
-      updateLaporanPeriod();
+      if($('reportStockStatus'))$('reportStockStatus').value='';
+      apply();
     });
-    $('reportPeriod')?.addEventListener('change',()=>{
-      const now=new Date(),type=$('reportPeriod').value;
-      const value=type==='monthly'?now.getMonth()+1:type==='quarterly'?Math.floor(now.getMonth()/3)+1:type==='semester'?(now.getMonth()<6?1:2):1;
-      if($('reportSubperiod'))$('reportSubperiod').value=String(value);
-      updateLaporanPeriod();
-    });
-    ['reportYear','reportSubperiod'].forEach(id=>$(id)?.addEventListener('change',updateLaporanPeriod));
     $('reportPrint')?.addEventListener('click',()=>window.print());
-    updateLaporanPeriod();
+    apply();
   }
   if(page==='backup'){
     $('downloadBackup')?.addEventListener('click',createSipbBackup);
@@ -1984,11 +2004,13 @@ function bind(page){
     const apply=()=>{
       const q=$('historySearch').value, t=$('historyType').value, status=$('historyStatus').value;
       const category=$('historyCategory').value, from=$('historyFrom').value, to=$('historyTo').value;
+      const invalidRange=!!(from&&to&&from>to),warning=$('historyRangeWarning');
+      if(warning){warning.style.display=invalidRange?'block':'none';warning.textContent=invalidRange?'Tanggal awal tidak boleh melewati tanggal akhir. Periksa kembali filter tanggal.':'';}
       let shown=0;
       document.querySelectorAll('#historyTable tbody tr[data-search]').forEach(r=>{
         const date=r.dataset.date||'';
         const categoryOk=!category||(r.dataset.category||'').split('|').includes(category);
-        const ok=matchesSearch(r.dataset.search,q)&&(!t||r.dataset.type===t)&&(!status||r.dataset.status===status)&&categoryOk&&(!from||date>=from)&&(!to||date<=to);
+        const ok=!invalidRange&&matchesSearch(r.dataset.search,q)&&(!t||r.dataset.type===t)&&(!status||r.dataset.status===status)&&categoryOk&&(!from||date>=from)&&(!to||date<=to);
         setTableRowMatch(r,ok);if(ok)shown++;
       });
       const count=$('historyResultCount');if(count)count.textContent=shown+' transaksi ditampilkan';
@@ -2138,9 +2160,12 @@ function bind(page){
   if(page==='stock_opname'){
     $('addOpname').onclick=async()=>{$('content').innerHTML=await stockOpnameForm();bindOpnameForm()};
     const apply=()=>{
-      const q=$('opnameSearch').value,from=$('opnameFrom').value,to=$('opnameTo').value;let shown=0;
+      const q=$('opnameSearch').value,from=$('opnameFrom').value,to=$('opnameTo').value;
+      const invalidRange=!!(from&&to&&from>to),warning=$('opnameRangeWarning');
+      if(warning){warning.style.display=invalidRange?'block':'none';warning.textContent=invalidRange?'Tanggal awal tidak boleh melewati tanggal akhir. Periksa kembali filter tanggal.':'';}
+      let shown=0;
       document.querySelectorAll('#stockOpnameTable tbody tr[data-search]').forEach(r=>{
-        const date=r.dataset.date||'',ok=matchesSearch(r.dataset.search,q)&&(!from||date>=from)&&(!to||date<=to)&&(!from||!to||from<=to);
+        const date=r.dataset.date||'',ok=!invalidRange&&matchesSearch(r.dataset.search,q)&&(!from||date>=from)&&(!to||date<=to);
         setTableRowMatch(r,ok);if(ok)shown++;
       });
       const count=$('opnameResultCount');if(count)count.textContent=shown+' data';
