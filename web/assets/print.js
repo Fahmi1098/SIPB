@@ -67,10 +67,15 @@
         *{box-sizing:border-box}
         html,body{margin:0;padding:0}
         body{background:#eee;font-family:Arial,Helvetica,sans-serif;color:#111;font-size:12pt;line-height:1.45}
-        .sheet{width:21cm;min-height:29.7cm;margin:0 auto;background:#fff;padding:1.2cm 2.5cm 2.5cm 2.5cm}
-        .sheet.landscape{width:29.7cm;min-height:21cm;padding:1.2cm 2cm 2.5cm 2cm;page:landscape}
+        .sheet{width:210mm;min-height:297mm;margin:0 auto;background:#fff;padding:12mm 20mm 16mm 20mm}
+        .sheet.landscape{width:297mm;min-height:210mm;padding:12mm 18mm 14mm 18mm;page:landscape}
+        .signature-group{display:block;break-inside:avoid;page-break-inside:avoid}
+        .signature-group .sign,.signature-group .sign tr,.signature-group .sign td{break-inside:avoid;page-break-inside:avoid}
+        .kop,.kop tr,.kop td{break-inside:avoid;page-break-inside:avoid}
+        .data tr{break-inside:avoid;page-break-inside:avoid}
+        p{orphans:3;widows:3}
         .sheet.folio{width:21.5cm;min-height:33cm;padding:1.35cm 1.5cm 2.5cm 2cm;page:folio}
-        .sheet + .sheet{break-before:page}
+        .sheet + .sheet{break-before:page;page-break-before:always}
         .toolbar{position:fixed;right:18px;bottom:18px;z-index:10}
         .toolbar button{border:0;border-radius:8px;padding:10px 16px;background:#0b5cab;color:#fff;font-weight:700;cursor:pointer}
         .kop{width:100%;border-collapse:collapse;margin:0 0 8px}
@@ -100,19 +105,21 @@
         .data th{text-align:center;background:#fff;font-weight:700}
         .data td.center{text-align:center}.data td.right{text-align:right}.data td.left{text-align:left}
         .data thead{display:table-header-group}
-        .data tfoot{display:table-row-group}
-        .sign{width:100%;border-collapse:collapse;margin-top:32px;text-align:center}
-        .sign td{border:0;width:50%;vertical-align:top;font-size:12pt}
+        .data tfoot{display:table-footer-group}
+        .data th,.data td{overflow-wrap:anywhere}
+        .data tr{break-inside:avoid;page-break-inside:avoid}
+        .sign{width:100%;border-collapse:collapse;margin-top:18px;text-align:center;break-inside:avoid;page-break-inside:avoid}
+        .sign td{border:0;width:50%;vertical-align:top;font-size:11pt}
         .sign-3 td{width:33.333%}
         .sign-left td{text-align:left}
-        .space{height:82px}
-        .space-sm{height:56px}
+        .space{height:68px}
+        .space-sm{height:44px}
         .name{font-weight:700;text-decoration:underline}
         .note{font-size:9.5pt;color:#444;margin-top:8px;text-align:left}
         .status{display:inline-block;padding:2px 7px;border:1px solid #777;border-radius:3px;font-size:10pt;font-weight:700;margin-bottom:6px}
         .form-label{font-weight:700}
         .sheet p.made{text-align:left;margin-left:0;margin-right:auto}
-        .sheet.bend29-landscape{width:29.7cm;min-height:21cm;padding:1.2cm 2cm 2cm 2cm;page:bend29}
+        .sheet.bend29-landscape{width:297mm;min-height:210mm;padding:10mm 16mm 12mm 16mm;page:bend29}
         .sheet.bend29-landscape .bend-head{width:100%}
         .bend-made{width:max-content;max-width:100%;margin-left:auto;text-align:left}
         .bend-head{width:100%;border-collapse:collapse;margin-bottom:8px}
@@ -131,7 +138,10 @@
         .terbilang{text-transform:capitalize}
         @media print{
           body{background:#fff}
-          .sheet,.sheet.landscape,.sheet.folio{margin:0;box-shadow:none;width:100%;min-height:auto}
+          .sheet,.sheet.landscape,.sheet.folio,.sheet.bend29-landscape{margin:0;box-shadow:none;width:100%;min-height:0}
+          .sheet + .sheet{break-before:page;page-break-before:always}
+          .signature-group,.signature-group .sign{break-inside:avoid!important;page-break-inside:avoid!important}
+          .data tr{break-inside:avoid;page-break-inside:avoid}
           .toolbar{display:none}
         }
       </style></head><body>
@@ -306,8 +316,8 @@
         <table class="data"><thead><tr><th style="width:7%">NO</th><th>NAMA BARANG</th><th style="width:15%">JUMLAH</th><th style="width:15%">SATUAN</th><th>KETERANGAN</th></tr></thead>
         <tbody>${details.map((d,i)=>`<tr><td class="center">${i+1}</td><td>${esc(d.barang?.nama_barang||'-')}</td><td class="center">${d.jumlah}</td><td class="center">${esc(d.barang?.satuan||'-')}</td><td class="center">${serial(d)}</td></tr>`).join('')}</tbody></table>
         <p>Demikian Nota Dinas ini disampaikan untuk dapat dipergunakan sebagaimana mestinya. Atas perhatian dan tindak lanjutnya, diucapkan terima kasih.</p>
-        <table class="sign"><tr><td></td><td>${esc(receiverJob)}</td></tr><tr><td></td><td class="space"></td></tr>
-        <tr><td></td><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td></tr></table>
+        <div class="signature-group"><table class="sign"><tr><td></td><td>${esc(receiverJob)}</td></tr><tr><td></td><td class="space"></td></tr>
+        <tr><td></td><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td></tr></table></div>
       </section>`;
 
 
@@ -326,13 +336,13 @@
         <tbody>${rows(regular)}</tbody></table>
         <p>Barang tersebut telah diterima dalam keadaan baik dan selanjutnya menjadi tanggung jawab penerima sesuai peruntukannya. Berita Acara Serah Terima Barang ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
         <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
-        <table class="sign"><tr><td>Yang Menerima,</td><td>Yang Menyerahkan,</td></tr>
+        <div class="signature-group"><table class="sign"><tr><td>Yang Menerima,</td><td>Yang Menyerahkan,</td></tr>
         <tr><td class="space"></td><td class="space"></td></tr>
         <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
         <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table>
-        <table class="sign" style="width:50%;margin:16px auto 0"><tr><td>Mengetahui/Mengesahkan,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td></tr>
+        <table class="sign" style="width:50%;margin:12px auto 0"><tr><td>Mengetahui/Mengesahkan,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td></tr>
         <tr><td class="space-sm"></td></tr>
-        <tr><td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table>
+        <tr><td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table></div>
       </section>`:'';
 
 
@@ -352,13 +362,13 @@
         <tbody>${kuasi.map((d,i)=>`<tr><td class="center">${i+1}</td><td>${esc(d.barang?.nama_barang||'-')}</td><td class="center">${d.jumlah}</td><td class="center">${esc(d.barang?.satuan||'-')}</td><td class="center">${serial(d)}</td></tr>`).join('')}</tbody></table>
         <p>Barang berseri/kuasi tersebut telah diterima dalam keadaan baik dan dicatat sebagai bagian dari administrasi persediaan SIPB. Berita Acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
         <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
-        <table class="sign"><tr><td>Yang Menerima,</td><td>Yang Menyerahkan,</td></tr>
+        <div class="signature-group"><table class="sign"><tr><td>Yang Menerima,</td><td>Yang Menyerahkan,</td></tr>
         <tr><td class="space"></td><td class="space"></td></tr>
         <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
         <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table>
-        <table class="sign" style="width:50%;margin:16px auto 0"><tr><td>Mengetahui/Mengesahkan,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td></tr>
+        <table class="sign" style="width:50%;margin:12px auto 0"><tr><td>Mengetahui/Mengesahkan,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td></tr>
         <tr><td class="space-sm"></td></tr>
-        <tr><td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table>
+        <tr><td><span class="name">${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table></div>
       </section>`:'';
 
 
@@ -422,14 +432,14 @@
           <td style='width:50%;font-size:11pt;vertical-align:top'>Daerah/Unit : <b>${esc(head.tujuan_ruangan||'-')}</b><br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</td>
           <td style='width:50%;font-size:11pt;vertical-align:top'><div class='bend-made'>Dibuat di Malingping<br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</div></td>
         </tr></table>
-        <table class='sign'><tr><td>Yang Menerima,</td><td>PENGURUS BARANG</td></tr>
+        <div class='signature-group'><table class='sign'><tr><td>Yang Menerima,</td><td>PENGURUS BARANG</td></tr>
           <tr><td class='space-sm'></td><td class='space-sm'></td></tr>
           <tr><td><span class='name'>${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
           <td><span class='name'>${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table>
-        <table class='sign' style='width:50%;margin:16px auto 0'><tr><td>Mengetahui/Mengesahkan,<br>Kepala UPTD PPD Malingping</td></tr>
+        <table class='sign' style='width:50%;margin:12px auto 0'><tr><td>Mengetahui/Mengesahkan,<br>Kepala UPTD PPD Malingping</td></tr>
           <tr><td class='space-sm'></td></tr>
           <tr><td><span class='name'>${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td></tr></table>
-        <p class='small' style='margin-top:8px'>Rangkap 3 (tiga).</p>
+        <p class='small' style='margin-top:6px'>Rangkap 3 (tiga).</p></div>
       </section>`;
       openPrint('Dokumen Barang Keluar #'+id,nota+bastRegular+bastKuasi+bend29,'portrait',printWindow);
     } catch(e) {
