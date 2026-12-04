@@ -274,7 +274,7 @@ function enhanceTables(scope=document){
         table.refreshPagination?.();
       });
     }
-    if(!toolbar.querySelector('.table-filter-search') && !toolbar.querySelector('.search-box')){
+    if(table.dataset.customFilter!=='1'&&!toolbar.querySelector('.table-filter-search')&&!toolbar.querySelector('.search-box')){
       const search=document.createElement('div');
       search.className='search-box table-filter-search-box';
       search.innerHTML='<span aria-hidden="true">⌕</span><input class="table-filter-search" type="search" placeholder="Cari di tabel...">';
@@ -312,7 +312,7 @@ function enhanceTables(scope=document){
         table.tBodies?.[0]?.querySelectorAll('tr').forEach(row=>{
           if(!row.querySelector('.empty'))row.classList.remove('table-pagination-hidden');
         });
-        return [...(table.tBodies?.[0]?.rows||[])].filter(row=>!row.querySelector('.empty')&&row.dataset.tableSearchMatch!=='0'&&row.dataset.tableFilterMatch!=='0');
+        return [...(table.tBodies?.[0]?.rows||[])].filter(row=>!row.querySelector('.empty')&&row.dataset.tableSearchMatch!=='0'&&row.dataset.tableFilterMatch!=='0'&&getComputedStyle(row).display!=='none');
       };
       const drawPager=(total,page,totalPages)=>{
         info.textContent=total?((page-1)*Number(pageSize.value==='all'?total:pageSize.value)+1)+'–'+Math.min(page*Number(pageSize.value==='all'?total:pageSize.value),total)+' dari '+total:'0 data';
@@ -590,7 +590,7 @@ async function barangPage(){
     return {...r,keterangan_tampil:merged.join(' · ')};
   });
 
-  return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">MASTER DATA</span><h2>Data Barang</h2><p>Kelola data barang, kode sumber, dan stok persediaan.</p></div>${profile?.role==='admin'?'<div class="kartu-head-actions"><button type="button" class="ghost" id="importPersediaan">⇧ Import Persediaan</button><button class="primary" id="addBarang">＋ Tambah Barang</button></div>':''}</div><div class="filter-bar"><div class="search-box">⌕<input id="barangSearch" placeholder="Cari kode, nama, keterangan, tipe, merk, atau satuan..."></div><select id="barangFilter"><option value="">Semua kategori</option>${(k||[]).map(x=>`<option value="${x.id}">${esc(x.nama_kategori)}</option>`).join('')}</select><select id="barangStatus"><option value="active">Barang Aktif</option><option value="archived">Barang Diarsipkan</option><option value="all">Semua Status</option></select><span id="barangCount" class="result-count">${data?.length||0} data</span></div><div class="table-wrap master-barang-table-wrap"><table id="barangTable" class="master-barang-table"><thead><tr><th>ID</th><th>Kode Barang</th><th>Nama Barang</th><th>Keterangan</th><th>Kategori</th><th>Tipe</th><th>Merk</th><th>Satuan</th><th>Harga Terakhir</th><th>Stok</th><th>Aksi</th></tr></thead><tbody>${rows.map(barangRow).join('')||emptyRow(11)}</tbody></table></div></section>`
+  return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">MASTER DATA</span><h2>Data Barang</h2><p>Kelola data barang, kode sumber, dan stok persediaan.</p></div>${profile?.role==='admin'?'<div class="kartu-head-actions"><button type="button" class="ghost" id="importPersediaan">⇧ Import Persediaan</button><button class="primary" id="addBarang">＋ Tambah Barang</button></div>':''}</div><div class="filter-bar"><div class="search-box">⌕<input id="barangSearch" placeholder="Cari kode, nama, keterangan, tipe, merk, atau satuan..."></div><select id="barangFilter"><option value="">Semua kategori</option>${(k||[]).map(x=>`<option value="${x.id}">${esc(x.nama_kategori)}</option>`).join('')}</select><select id="barangStatus"><option value="active">Barang Aktif</option><option value="archived">Barang Diarsipkan</option><option value="all">Semua Status</option></select><button type="button" class="ghost btn-sm filter-reset" id="barangResetFilters">Reset Filter</button><span id="barangCount" class="result-count">${data?.length||0} data</span></div><div class="table-wrap master-barang-table-wrap"><table id="barangTable" class="master-barang-table"><thead><tr><th>ID</th><th>Kode Barang</th><th>Nama Barang</th><th>Keterangan</th><th>Kategori</th><th>Tipe</th><th>Merk</th><th>Satuan</th><th>Harga Terakhir</th><th>Stok</th><th>Aksi</th></tr></thead><tbody>${rows.map(barangRow).join('')||emptyRow(11)}</tbody></table></div></section>`
 }
 function barangRow(r){
   const low=Number(r.sisa??0)<=Number(r.stok_minimum??0);
@@ -873,7 +873,7 @@ async function stockOpnamePage(){
   }).join('');
   return '<section class="card page-card"><div class="section-head"><div><span class="eyebrow">PERSEDIAAN</span><h2>Stock Opname</h2><p>Penyesuaian stok fisik terhadap stok sistem.</p></div><button class="primary" id="addOpname">＋ Rekam Stock Opname</button></div>'+
     '<div class="filter-bar"><div class="search-box">⌕<input id="opnameSearch" type="search" placeholder="Cari tanggal, barang, kode, petugas, atau keterangan..."></div>'+
-    '<label class="table-sort-control"><span>Dari</span><input id="opnameFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="opnameTo" type="date"></label></div>'+
+    '<label class="table-sort-control"><span>Dari</span><input id="opnameFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="opnameTo" type="date"></label><button type="button" class="ghost btn-sm filter-reset" id="opnameResetFilters">Reset Filter</button><span class="result-count" id="opnameResultCount">'+(rows||[]).length+' data</span></div>'+
     '<div class="table-wrap"><table id="stockOpnameTable"><thead><tr><th>Tanggal</th><th>Barang</th><th>Sistem</th><th>Fisik</th><th>Selisih</th><th>Petugas</th><th>Keterangan</th><th>Aksi</th></tr></thead><tbody>'+(tableRows||emptyRow(8))+'</tbody></table></div></section>';
 }
 
@@ -951,7 +951,7 @@ async function kartuPage(){
   const fifoNote=fifoReady?'Nilai stok barang umum dihitung dari sisa lapisan FIFO.':'FIFO belum diaktifkan di database; nilai sementara memakai harga terakhir.';
   return '<section class="card page-card"><div class="section-head"><div><span class="eyebrow">PERSEDIAAN</span><h2>Kartu Persediaan</h2><p>Rekap saldo, harga pokok FIFO, dan seluruh mutasi per barang.</p><small>'+esc(fifoNote)+'</small></div><div class="kartu-head-actions"><span class="status-pill">'+items.length+' barang</span></div></div>'+
   '<div class="kartu-summary-grid"><div class="kartu-summary"><span class="kartu-summary-icon">'+navSvg('barang')+'</span><div><small>Total Barang</small><strong>'+items.length+'</strong></div></div><div class="kartu-summary"><span class="kartu-summary-icon">'+navSvg('stock_opname')+'</span><div><small>Total Saldo</small><strong>'+totalStok.toLocaleString('id-ID')+'</strong></div></div><div class="kartu-summary"><span class="kartu-summary-icon">'+navSvg('barang_masuk')+'</span><div><small>Nilai Persediaan</small><strong>'+rupiah(totalNilai)+'</strong></div></div><div class="kartu-summary '+(needAttention?'attention':'')+'"><span class="kartu-summary-icon">'+navSvg('barang_keluar')+'</span><div><small>Perlu Perhatian</small><strong>'+needAttention+'</strong></div></div></div>'+
-  '<div class="filter-bar"><div class="search-box">⌕<input id="kartuSearch" placeholder="Cari kode, nama, keterangan, tipe, merk, atau kategori..."></div><select id="kartuFilterKategori"><option value="">Semua kategori</option>'+categories.map(x=>'<option value="'+esc(x[0]??'')+'">'+esc(x[1])+'</option>').join('')+'</select><select id="kartuFilterStatus"><option value="">Semua stok</option><option value="aman">Stok aman</option><option value="menipis">Stok menipis</option><option value="habis">Stok habis</option></select><select id="kartuBarang"><option value="">-- Pilih barang --</option>'+items.map(r=>'<option value="'+r.id+'">'+esc(r.nama_barang)+' — '+esc(r.satuan||'-')+'</option>').join('')+'</select></div>'+
+  '<div class="filter-bar"><div class="search-box">⌕<input id="kartuSearch" placeholder="Cari kode, nama, keterangan, tipe, merk, atau kategori..."></div><select id="kartuFilterKategori"><option value="">Semua kategori</option>'+categories.map(x=>'<option value="'+esc(x[0]??'')+'">'+esc(x[1])+'</option>').join('')+'</select><select id="kartuFilterStatus"><option value="">Semua stok</option><option value="aman">Stok aman</option><option value="menipis">Stok menipis</option><option value="habis">Stok habis</option></select><button type="button" class="ghost btn-sm filter-reset" id="kartuResetFilters">Reset Filter</button><span id="kartuCount" class="result-count">'+items.length+' barang</span><select id="kartuBarang"><option value="">-- Pilih barang --</option>'+items.map(r=>'<option value="'+r.id+'">'+esc(r.nama_barang)+' — '+esc(r.satuan||'-')+'</option>').join('')+'</select></div>'+
   '<div id="kartuDetail"></div><div class="table-wrap"><table id="kartuTable"><thead><tr><th>Barang</th><th>Kategori</th><th>Satuan</th><th>Saldo</th><th>Minimum</th><th>Harga Terakhir</th><th>Nilai Sisa FIFO</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
   (items.map(r=>{const s=Number(r.sisa)||0,m=Number(r.stok_minimum)||0,status=s<=0?'habis':s<=m?'menipis':'aman';return '<tr data-sort-key="'+r.id+'" data-kategori="'+(r.kategori_id??'')+'" data-status="'+status+'" data-search="'+esc([r.kode_barang,r.nama_barang,r.keterangan,r.merk,r.tipe,r.satuan,r.kategori?.nama_kategori].join(' ').toLowerCase())+'"><td><strong>'+esc(r.nama_barang)+'</strong><br><small>'+esc([r.tipe,r.merk].filter(Boolean).join(' · '))+'</small></td><td>'+esc(r.kategori?.nama_kategori||'-')+'</td><td>'+esc(r.satuan||'-')+'</td><td><span class="stock '+(s<=m?'low':'')+'">'+s+'</span></td><td>'+m+'</td><td>'+rupiah(r.harga_terakhir)+'</td><td>'+rupiah(itemValue(r))+'</td><td><span class="badge-soft '+(status==='aman'?'success':'')+'">'+(status==='habis'?'Habis':status==='menipis'?'Menipis':'Aman')+'</span></td><td><button class="btn-sm view-kartu" data-id="'+r.id+'">Lihat Kartu</button></td></tr>'}).join('')||emptyRow(9))+
   '</tbody></table></div></section>';
@@ -1310,7 +1310,7 @@ async function penggunaPage(){
   return '<section class="card page-card"><div class="section-head"><div><span class="eyebrow">ADMINISTRASI</span><h2>Kelola Pengguna</h2><p>Kelola akun SIPB, peran, dan status pengguna.</p></div><div class="kartu-head-actions"><span class="status-pill">'+rows.length+' pengguna</span><button class="primary" id="addUser">＋ Tambah Pengguna</button></div></div>'+
   '<div class="user-summary-grid"><div class="kartu-summary"><span class="kartu-summary-icon">'+navSvg('pengguna')+'</span><div><small>Total Pengguna</small><strong>'+rows.length+'</strong></div></div><div class="kartu-summary"><span class="kartu-summary-icon">'+navSvg('stock_opname')+'</span><div><small>Aktif</small><strong>'+active+'</strong></div></div><div class="kartu-summary"><span class="kartu-summary-icon">'+navSvg('dashboard')+'</span><div><small>Admin Aktif</small><strong>'+admins+'</strong></div></div></div>'+
   '<div class="alert-box"><strong>Keamanan:</strong> akun baru otomatis dibuat sebagai <b>User</b>. Pembuatan akun Auth dilakukan di server agar password tidak tersimpan atau diproses sebagai kredensial admin di browser.</div>'+
-  '<div class="filter-bar"><div class="search-box">⌕<input id="userSearch" placeholder="Cari nama atau username..."></div><select id="userRoleFilter"><option value="">Semua role</option><option value="admin">Admin</option><option value="user">User</option></select><select id="userStatusFilter"><option value="">Semua status</option><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select><span id="userCount" class="result-count">'+rows.length+' data</span></div>'+
+  '<div class="filter-bar"><div class="search-box">⌕<input id="userSearch" placeholder="Cari nama atau username..."></div><select id="userRoleFilter"><option value="">Semua role</option><option value="admin">Admin</option><option value="user">User</option></select><select id="userStatusFilter"><option value="">Semua status</option><option value="active">Aktif</option><option value="inactive">Nonaktif</option></select><button type="button" class="ghost btn-sm filter-reset" id="userResetFilters">Reset Filter</button><span id="userCount" class="result-count">'+rows.length+' data</span></div>'+
   '<div class="table-wrap"><table id="userTable"><thead><tr><th>Pengguna</th><th>Username</th><th>Dibuat</th><th>Role</th><th>Status</th><th>Aksi</th></tr></thead><tbody>'+
   (rows.map(u=>'<tr data-search="'+esc([u.nama_lengkap,u.username,u.id].join(' ').toLowerCase())+'" data-role="'+esc(u.role||'user')+'" data-status="'+(u.is_active?'active':'inactive')+'"><td><strong>'+esc(u.nama_lengkap||'-')+'</strong><br><small>'+esc(u.id)+'</small></td><td>'+esc(u.username||'-')+'</td><td>'+fmtDate(u.created_at)+'</td><td><select class="user-role" data-id="'+u.id+'"><option value="admin" '+(u.role==='admin'?'selected':'')+'>Admin</option><option value="user" '+(u.role==='user'?'selected':'')+'>User</option></select></td><td><button type="button" class="status-toggle '+(u.is_active?'on':'')+'" data-id="'+u.id+'" data-active="'+(u.is_active?'1':'0')+'"><span></span>'+(u.is_active?'Aktif':'Nonaktif')+'</button></td><td><div class="actions"><button type="button" class="btn-sm edit-user" data-id="'+u.id+'">Edit Profil</button><button class="btn-sm user-save" data-id="'+u.id+'">Simpan</button></div></td></tr>').join('')||emptyRow(7))+
   '</tbody></table></div></section>';
@@ -1433,7 +1433,7 @@ async function pegawaiPage(){
   const data=await fetchAllSipbRows('pegawai','*',q=>q.order('nama_pegawai').order('id',{ascending:true}));
   return '<section class="card page-card"><div class="section-head"><div><span class="eyebrow">DATA REFERENSI</span><h2>Pegawai</h2><p>Kelola data pegawai untuk kebutuhan penyerah dan penerima barang.</p></div>'+
     (profile?.role==='admin'?'<button class="primary" id="addPegawai">＋ Tambah Pegawai</button>':'')+
-    '</div><div class="filter-bar"><div class="search-box">⌕<input id="pegawaiSearch" placeholder="Cari nama, NIP, status, jabatan, atau unit kerja..."></div><span id="pegawaiCount" class="result-count">'+(data?.length||0)+' data</span></div>'+
+    '</div><div class="filter-bar"><div class="search-box">⌕<input id="pegawaiSearch" placeholder="Cari nama, NIP, status, jabatan, atau unit kerja..."></div><button type="button" class="ghost btn-sm filter-reset" id="pegawaiResetFilters">Reset Filter</button><span id="pegawaiCount" class="result-count">'+(data?.length||0)+' data</span></div>'+
     '<div class="table-wrap"><table id="pegawaiTable"><thead><tr><th>ID</th><th>Nama</th><th>NIP</th><th>Status</th><th>Jabatan</th><th>Unit Kerja / Ruangan</th><th>Aksi</th></tr></thead><tbody>'+
     ((data||[]).map(r=>'<tr data-search="'+esc([r.nama_pegawai,r.nip,r.status_pegawai,r.jabatan,r.unit_kerja].join(' ').toLowerCase())+'"><td class="id-cell">#'+r.id+'</td><td><strong>'+esc(r.nama_pegawai)+'</strong></td><td>'+esc(r.nip||'-')+'</td><td>'+esc(r.status_pegawai||'-')+'</td><td>'+esc(r.jabatan||'-')+'</td><td>'+esc(r.unit_kerja||'-')+'</td><td>'+(profile?.role==='admin'?'<div class="actions"><button class="btn-sm edit-pegawai" data-id="'+r.id+'">Edit</button><button class="btn-sm danger delete-pegawai" data-id="'+r.id+'">Hapus</button></div>':'<span class="badge-soft">Lihat</span>')+'</td></tr>').join('')||emptyRow(7))+
     '</tbody></table></div></section>';
@@ -1905,6 +1905,7 @@ function bind(page){
     $('userSearch').oninput=apply;
     $('userRoleFilter').onchange=apply;
     $('userStatusFilter').onchange=apply;
+    $('userResetFilters')?.addEventListener('click',()=>{$('userSearch').value='';$('userRoleFilter').value='';$('userStatusFilter').value='';apply()});
     document.querySelectorAll('.status-toggle').forEach(toggle=>toggle.onclick=()=>{
       const active=toggle.dataset.active==='1';
       const row=toggle.closest('tr');
@@ -1949,14 +1950,16 @@ function bind(page){
   if(page==='kartu'){
     const search=$('kartuSearch'),select=$('kartuBarang'),cat=$('kartuFilterKategori'),status=$('kartuFilterStatus');
     const apply=()=>{
-      const q=search.value,cv=cat.value,sv=status.value;
+      const q=search.value,cv=cat.value,sv=status.value;let shown=0;
       document.querySelectorAll('#kartuTable tbody tr[data-search]').forEach(r=>{
         const ok=matchesSearch(r.dataset.search,q)&&(!cv||r.dataset.kategori===cv)&&(!sv||r.dataset.status===sv);
-        setTableRowMatch(r,ok);
+        setTableRowMatch(r,ok);if(ok)shown++;
       });
+      const count=$('kartuCount');if(count)count.textContent=shown+' barang';
       refreshTableFilter('kartuTable');
     };
     search.oninput=apply;cat.onchange=apply;status.onchange=apply;
+    $('kartuResetFilters')?.addEventListener('click',()=>{search.value='';cat.value='';status.value='';apply()});
     document.querySelectorAll('.view-kartu').forEach(btn=>btn.onclick=async evt=>{evt.preventDefault();evt.stopPropagation();
       select.value=btn.dataset.id;$('kartuDetail').innerHTML=loading('Memuat kartu persediaan...');
       try{await loadKartuDetail(Number(btn.dataset.id));$('kartuDetail')?.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -2010,10 +2013,6 @@ function bind(page){
         finally{correction.disabled=false}
       }
     };
-    $('auditTable')?.addEventListener('click',e=>{
-      const btn=e.target.closest('.audit-detail');if(!btn)return;
-      e.preventDefault();e.stopPropagation();showAuditDetail(Number(btn.dataset.id));
-    });
     document.querySelectorAll('.history-cancel').forEach(btn=>btn.onclick=async()=>{
       const id=Number(btn.dataset.id);if(!id)return;
       const reason=await sipbPrompt('Alasan pembatalan transaksi Barang Keluar #'+id+':');
@@ -2055,6 +2054,7 @@ function bind(page){
     $('barangSearch').oninput=apply;
     $('barangFilter').onchange=apply;
     $('barangStatus').onchange=apply;
+    $('barangResetFilters')?.addEventListener('click',()=>{$('barangSearch').value='';$('barangFilter').value='';$('barangStatus').value='active';apply()});
     apply();
     document.querySelectorAll('.edit-barang').forEach(btn=>btn.onclick=async e=>{
       e.preventDefault();
@@ -2120,6 +2120,7 @@ function bind(page){
     if(add) add.onclick=async()=>{try{$('content').innerHTML=await pegawaiForm();bindPegawaiForm()}catch(e){fail(e)}};
     const apply=()=>{const q=$('pegawaiSearch').value;let shown=0;document.querySelectorAll('#pegawaiTable tbody tr[data-search]').forEach(r=>{const ok=matchesSearch(r.dataset.search,q);setTableRowMatch(r,ok);if(ok)shown++});$('pegawaiCount').textContent=shown+' data';refreshTableFilter('pegawaiTable')};
     $('pegawaiSearch').oninput=apply;
+    $('pegawaiResetFilters')?.addEventListener('click',()=>{$('pegawaiSearch').value='';apply()});
     document.querySelectorAll('.edit-pegawai').forEach(btn=>btn.onclick=async evt=>{evt.preventDefault();evt.stopPropagation();try{$('content').innerHTML=loading('Memuat pegawai...');$('content').innerHTML=await pegawaiForm(Number(btn.dataset.id));bindPegawaiForm(Number(btn.dataset.id))}catch(e){fail(e)}});
     document.querySelectorAll('.delete-pegawai').forEach(btn=>btn.onclick=async evt=>{evt.preventDefault();evt.stopPropagation();if(!(await sipbConfirm('Hapus data pegawai ini? Data historis transaksi tetap tersimpan.')))return;btn.disabled=true;const {error}=await client.from('pegawai').delete().eq('id',Number(btn.dataset.id));if(error){btn.disabled=false;return fail(error)}toast('Pegawai berhasil dihapus.');renderApp('pegawai')});
   }
@@ -2137,16 +2138,19 @@ function bind(page){
   if(page==='stock_opname'){
     $('addOpname').onclick=async()=>{$('content').innerHTML=await stockOpnameForm();bindOpnameForm()};
     const apply=()=>{
-      const q=$('opnameSearch').value,from=$('opnameFrom').value,to=$('opnameTo').value;
+      const q=$('opnameSearch').value,from=$('opnameFrom').value,to=$('opnameTo').value;let shown=0;
       document.querySelectorAll('#stockOpnameTable tbody tr[data-search]').forEach(r=>{
-        const date=r.dataset.date||'';
-        setTableRowMatch(r,matchesSearch(r.dataset.search,q)&&(!from||date>=from)&&(!to||date<=to));
+        const date=r.dataset.date||'',ok=matchesSearch(r.dataset.search,q)&&(!from||date>=from)&&(!to||date<=to)&&(!from||!to||from<=to);
+        setTableRowMatch(r,ok);if(ok)shown++;
       });
+      const count=$('opnameResultCount');if(count)count.textContent=shown+' data';
       refreshTableFilter('stockOpnameTable');
     };
     ['opnameSearch','opnameFrom','opnameTo'].forEach(id=>{
       const el=$(id);if(el)el.addEventListener(id==='opnameSearch'?'input':'change',apply);
     });
+    $('opnameResetFilters')?.addEventListener('click',()=>{['opnameSearch','opnameFrom','opnameTo'].forEach(id=>{if($(id))$(id).value=''});apply()});
+    apply();
     $('stockOpnameTable')?.addEventListener('click',async e=>{
       const btn=e.target.closest('.opname-correct');if(!btn)return;
       e.preventDefault();e.stopPropagation();btn.disabled=true;
