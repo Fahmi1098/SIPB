@@ -1473,11 +1473,10 @@ async function pegawaiForm(id=null){
     '<div class="form-actions"><button class="primary" id="savePegawai">'+(id?'Simpan Perubahan':'Simpan Pegawai')+'</button><button class="ghost" id="cancelPegawai">Batal</button></div></section>';
 }
 async function riwayatPage(){
-  const [keluar,masuk,opname,audit]=await Promise.all([
+  const [keluar,masuk,opname]=await Promise.all([
     fetchAllSipbRows('transaksi_keluar','*,detail_barang_keluar(id,jumlah,nomor_awal,nomor_akhir,nomor_dus,barang:barang_id(kode_barang,nama_barang,keterangan,satuan,harga_terakhir,kategori:kategori_id(nama_kategori)))',q=>q.order('tanggal_keluar',{ascending:false}).order('id',{ascending:false})),
     fetchAllSipbRows('barang_masuk','*,barang:barang_id(kode_barang,nama_barang,keterangan,satuan,kategori:kategori_id(nama_kategori))',q=>q.order('tanggal_masuk',{ascending:false}).order('id',{ascending:false})),
-    fetchAllSipbRows('riwayat_opname','*,barang:barang_id(kode_barang,nama_barang,keterangan,satuan,kategori:kategori_id(nama_kategori))',q=>q.order('tanggal_opname',{ascending:false}).order('id',{ascending:false})),
-    profile?.role==='admin'?fetchAllSipbRows('sipb_transaction_audit','*',q=>q.order('created_at',{ascending:false})):Promise.resolve([])
+    fetchAllSipbRows('riwayat_opname','*,barang:barang_id(kode_barang,nama_barang,keterangan,satuan,kategori:kategori_id(nama_kategori))',q=>q.order('tanggal_opname',{ascending:false}).order('id',{ascending:false}))
   ]);
   const activeHistoryDetails=(keluar||[]).filter(r=>(r.status||'AKTIF')==='AKTIF').flatMap(r=>r.detail_barang_keluar||[]);
   let historyAllocations=[];
@@ -1527,7 +1526,6 @@ async function riwayatPage(){
     }))
   ].sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.id)-Number(a.id));
   window.__sipbHistory=Object.fromEntries(rows.map(r=>[r.type+'_'+r.id,r]));
-  window.__sipbAudit=audit||[];
   const historyCategories=[...new Set(rows.flatMap(r=>r.items.map(i=>i.category).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'id'));
   const historyCounts={total:rows.length,masuk:rows.filter(r=>r.type==='MASUK').length,keluar:rows.filter(r=>r.type==='KELUAR'&&r.status==='AKTIF').length,opname:rows.filter(r=>r.type==='OPNAME').length,canceled:rows.filter(r=>r.type==='KELUAR'&&r.status==='DIBATALKAN').length};
 
@@ -1551,19 +1549,6 @@ async function riwayatPage(){
       correctionAction+cancelAction+printAction+'</div></td></tr>';
   }).join('');
 
-  const auditRows=(audit||[]).map(a=>{
-    const label=a.entity_type==='BARANG_MASUK'?'Barang Masuk':a.entity_type==='BARANG_KELUAR'?'Barang Keluar':a.entity_type==='STOCK_OPNAME'?'Stock Opname':'Data Barang';
-    const action=a.action==='PEMBATALAN'?'Pembatalan':a.action==='PERUBAHAN_MASTER'?'Perubahan Master':'Koreksi';
-    const created=new Date(a.created_at);
-    const date=created.getFullYear()+'-'+String(created.getMonth()+1).padStart(2,'0')+'-'+String(created.getDate()).padStart(2,'0');
-    return '<tr data-date="'+esc(date)+'" data-entity="'+esc(a.entity_type)+'" data-action="'+esc(a.action)+'" data-search="'+esc([label,action,a.entity_id,a.new_entity_id,a.reason,a.actor_name].join(' '))+'">'+
-      '<td>'+new Date(a.created_at).toLocaleString('id-ID')+'</td><td>'+esc(label)+'</td>'+
-      '<td>#'+a.entity_id+(a.new_entity_id?' → #'+a.new_entity_id:'')+'</td>'+
-      '<td><span class="badge-soft">'+esc(action)+'</span></td><td>'+esc(a.reason)+'</td>'+
-      '<td>'+esc(a.actor_name||'-')+'</td>'+
-      '<td><button class="btn-sm audit-detail" data-id="'+a.id+'">Data Lama/Baru</button></td></tr>';
-  }).join('');
-
   return '<section class="card page-card history-page"><div class="section-head"><div><span class="eyebrow">AUDIT PERSEDIAAN</span><h2>Riwayat Transaksi</h2><p>Telusuri penerimaan, pengeluaran, Stock Opname, dan audit perubahan. Detail pengeluaran menampilkan HPP berdasarkan alokasi FIFO yang valid.</p></div><span class="status-pill">'+rows.length+' transaksi</span></div>'+
     '<div class="history-summary-grid"><div class="history-summary-card"><small>Total Transaksi</small><strong>'+historyCounts.total.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Masuk</small><strong>'+historyCounts.masuk.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Keluar Aktif</small><strong>'+historyCounts.keluar.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Stock Opname</small><strong>'+historyCounts.opname.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Transaksi Dibatalkan</small><strong>'+historyCounts.canceled.toLocaleString('id-ID')+'</strong></div></div>'+
     '<div class="filter-bar history-filter-bar"><div class="search-box">⌕<input id="historySearch" type="search" placeholder="Cari nomor, kode, nama barang, pihak, tujuan, atau dokumen..."></div>'+
@@ -1572,14 +1557,7 @@ async function riwayatPage(){
     '<select id="historyCategory"><option value="">Semua kategori</option>'+historyCategories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select>'+
     '<label class="table-sort-control"><span>Dari</span><input id="historyFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="historyTo" type="date"></label><button type="button" class="ghost btn-sm" id="historyResetFilters">Reset Filter</button><span class="result-count" id="historyResultCount">'+rows.length+' transaksi</span></div>'+
     '<div class="table-wrap"><table id="historyTable"><thead><tr><th>Jenis</th><th>Tanggal</th><th>No.</th><th>Pihak</th><th>Tujuan/Penerima</th><th>Dokumen</th><th>Item</th><th>Status</th><th>Aksi</th></tr></thead>'+
-    '<tbody>'+tableRows+(tableRows?'':emptyRow(9))+'</tbody></table></div></section>'+
-    (profile?.role==='admin'?'<section class="card page-card"><div class="section-head"><div><span class="eyebrow">JEJAK PERUBAHAN</span><h2>Riwayat Koreksi & Pembatalan</h2><p>Data sebelum/sesudah, alasan, petugas, dan waktu tetap dapat diperiksa.</p></div><span class="status-pill">'+(audit||[]).length+' catatan</span></div>'+
-    '<div class="filter-bar audit-filter-bar"><div class="search-box">⌕<input id="auditSearch" type="search" placeholder="Cari jenis data, nomor, alasan, atau petugas..."></div>'+
-    '<select id="auditEntity"><option value="">Semua jenis data</option><option value="BARANG_MASUK">Barang Masuk</option><option value="BARANG_KELUAR">Barang Keluar</option><option value="STOCK_OPNAME">Stock Opname</option><option value="MASTER_BARANG">Data Barang</option></select>'+
-    '<select id="auditAction"><option value="">Semua tindakan</option><option value="KOREKSI">Koreksi</option><option value="PEMBATALAN">Pembatalan</option><option value="PERUBAHAN_MASTER">Perubahan Master</option></select>'+
-    '<label class="table-sort-control"><span>Dari</span><input id="auditFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="auditTo" type="date"></label><button type="button" class="ghost btn-sm" id="auditResetFilters">Reset Filter</button><span class="result-count" id="auditResultCount">'+(audit||[]).length+' catatan</span></div>'+
-    '<div class="table-wrap"><table id="auditTable"><thead><tr><th>Waktu</th><th>Jenis Data</th><th>Nomor Transaksi</th><th>Tindakan</th><th>Alasan</th><th>Petugas</th><th>Aksi</th></tr></thead>'+
-    '<tbody>'+(auditRows||emptyRow(7))+'</tbody></table></div></section>':'');
+    '<tbody>'+tableRows+(tableRows?'':emptyRow(9))+'</tbody></table></div></section>';
 }
 function showHistoryDetail(k){
   const r=window.__sipbHistory?.[k];if(!r)return;
@@ -1594,17 +1572,6 @@ function showHistoryDetail(k){
   const close=()=>box.remove();box.querySelector('.modal-close').onclick=close;box.onclick=e=>{if(e.target===box)close()};
   const correct=box.querySelector('#detailCorrectReceipt');
   if(correct)correct.onclick=()=>{close();showCorrectionModal('MASUK',r.id).catch(fail)};
-}
-
-function showAuditDetail(id){
-  const a=(window.__sipbAudit||[]).find(x=>Number(x.id)===Number(id));if(!a)return;
-  const box=document.createElement('div');box.className='modal-backdrop';
-  const pretty=x=>esc(JSON.stringify(x||{},null,2));
-  box.innerHTML='<div class="modal-card"><div class="modal-head"><div><span class="eyebrow">AUDIT SIPB · '+esc(a.entity_type)+'</span><h2>Catatan #'+a.id+'</h2></div><button class="modal-close" aria-label="Tutup">×</button></div>'+
-    '<div class="detail-grid"><div><small>Tindakan</small><strong>'+esc(a.action)+'</strong></div><div><small>Nomor Data</small><strong>#'+a.entity_id+(a.new_entity_id?' → #'+a.new_entity_id:'')+'</strong></div><div><small>Petugas</small><strong>'+esc(a.actor_name||'-')+'</strong></div><div><small>Waktu</small><strong>'+new Date(a.created_at).toLocaleString('id-ID')+'</strong></div></div>'+
-    '<p><strong>Alasan:</strong> '+esc(a.reason)+'</p><h3>Data Sebelum</h3><pre class="audit-json">'+pretty(a.old_data)+'</pre><h3>Data Sesudah</h3><pre class="audit-json">'+pretty(a.new_data)+'</pre></div>';
-  document.body.appendChild(box);
-  const close=()=>box.remove();box.querySelector('.modal-close').onclick=close;box.onclick=e=>{if(e.target===box)close()};
 }
 
 async function showOpnameCorrectionModal(id){
@@ -2052,26 +2019,6 @@ function bind(page){
     $('historyResetFilters')?.addEventListener('click',()=>{
       ['historySearch','historyType','historyStatus','historyCategory','historyFrom','historyTo'].forEach(id=>{const el=$(id);if(el)el.value=''});
       apply();
-    });
-    const applyAudit=()=>{
-      const q=$('auditSearch')?.value||'',entity=$('auditEntity')?.value||'',action=$('auditAction')?.value||'';
-      const from=$('auditFrom')?.value||'',to=$('auditTo')?.value||'';
-      let shown=0;
-      document.querySelectorAll('#auditTable tbody tr[data-search]').forEach(r=>{
-        const date=r.dataset.date||'';
-        const ok=matchesSearch(r.dataset.search,q)&&(!entity||r.dataset.entity===entity)&&(!action||r.dataset.action===action)&&(!from||date>=from)&&(!to||date<=to);
-        setTableRowMatch(r,ok);if(ok)shown++;
-      });
-      const count=$('auditResultCount');if(count)count.textContent=shown+' catatan ditampilkan';
-      refreshTableFilter('auditTable');
-    };
-    ['auditSearch','auditEntity','auditAction','auditFrom','auditTo'].forEach(id=>{
-      const el=$(id);if(!el)return;
-      el.addEventListener(el.tagName==='INPUT'?'input':'change',applyAudit);
-    });
-    $('auditResetFilters')?.addEventListener('click',()=>{
-      ['auditSearch','auditEntity','auditAction','auditFrom','auditTo'].forEach(id=>{const el=$(id);if(el)el.value=''});
-      applyAudit();
     });
     $('historyTable').onclick=async e=>{
       const detail=e.target.closest('.history-detail');
