@@ -153,7 +153,7 @@
         .bast-parties{font-size:11pt;line-height:1.4;margin:0 0 9px 22px;padding:0}
         .bast-parties li{padding-left:4px;margin-bottom:4px}
         .bast-closing{break-inside:avoid;page-break-inside:avoid}
-        .bast-closing .made{display:block;width:100%;font-size:10.5pt;text-align:right!important;margin:8px 0 0 auto}
+        .bast-made-layout{width:100%;border-collapse:collapse;margin:8px 0 0}.bast-made-layout td{width:50%;padding:0;vertical-align:top;font-size:10.5pt}.bast-made-layout .bend-made{width:max-content;max-width:100%;margin-left:auto;text-align:left}
         .bast-closing .sign{margin-top:8px}
         .bast-closing .sign td{font-size:10pt}
         .bast-closing .space-sm{height:36px}
@@ -360,7 +360,7 @@
         <div class="bast-closing">
           <p>Barang sebagaimana tercantum dalam daftar di atas telah diserahterimakan sesuai jumlah dan satuan yang tercantum untuk dipergunakan sesuai peruntukannya. Sejak diterimanya barang, penyimpanan dan penggunaannya menjadi tanggung jawab penerima barang.</p>
           <p>Demikian Berita Acara Serah Terima Barang ini dibuat dan ditandatangani dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
-          <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
+          <table class="bast-made-layout"><tr><td></td><td><div class="bend-made">Dibuat di Malingping<br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</div></td></tr></table>
           <div class="signature-group"><table class="sign"><tr>
             <td>Yang Menerima,</td><td>Yang Menyerahkan,</td>
           </tr><tr><td class="space-sm"></td><td class="space-sm"></td></tr>
@@ -385,7 +385,7 @@
         <div class="bast-closing">
           <p>Barang berseri/kuasi sebagaimana tercantum dalam daftar di atas telah diserahterimakan sesuai rincian nomor seri atau nomor dus dan jumlah yang tercantum. Barang diterima untuk dicatat dalam administrasi persediaan serta digunakan sesuai peruntukannya.</p>
           <p>Demikian Berita Acara Serah Terima Barang Berseri/Kuasi ini dibuat dan ditandatangani dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
-          <p class="made">Dibuat di Malingping<br>Tanggal ${dateWithDay(head.tanggal_keluar)}</p>
+          <table class="bast-made-layout"><tr><td></td><td><div class="bend-made">Dibuat di Malingping<br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</div></td></tr></table>
           <div class="signature-group"><table class="sign"><tr>
             <td>Yang Menerima,</td><td>Yang Menyerahkan,</td>
           </tr><tr><td class="space-sm"></td><td class="space-sm"></td></tr>
