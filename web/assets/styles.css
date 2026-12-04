@@ -6170,11 +6170,11 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
 /* Layout cetak resmi dokumen dan laporan SIPB */
 .report-print-header{display:none}
 @media print{
-  @page{size:A4 landscape;margin:10mm 10mm 12mm}
+  @page reportLandscape{size:A4 landscape;margin:10mm 10mm 12mm}
   html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .top,.report-period-toolbar,.report-period-caption,.report-filter-bar,.table-tools,.table-pagination,#reportPrint{display:none!important}
   #app,.dashboard,.main,#content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
-  .report-page{border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;padding:0!important;margin:0!important;color:#111!important}
+  .report-page{page:reportLandscape;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;padding:0!important;margin:0!important;color:#111!important}
   .report-print-header{display:flex!important;align-items:center;gap:12px;padding:0 0 8px;margin:0 0 10px;border-bottom:3px double #111;break-inside:avoid;page-break-inside:avoid}
   .report-print-header img{width:22mm;height:22mm;object-fit:contain;flex:0 0 22mm}
   .report-print-heading{flex:1;text-align:center;line-height:1.2}
