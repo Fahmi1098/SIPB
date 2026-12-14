@@ -135,6 +135,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
         <?php endif; ?>
 
         .kertas { padding: 1.5cm 2cm; margin: 20px auto; background: white; box-sizing: border-box; box-shadow: 0 0 10px rgba(0,0,0,0.2); }
+        .kertas-kuasi { width: 21cm; min-height: 29.7cm; padding: 1cm 1.1cm; }
         
         .kop-surat { width: 100%; border-collapse: collapse; margin-bottom: 5px; }
         .kop-teks { text-align: center; }
@@ -233,7 +234,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
             .kertas-kuasi { width: 100%; min-height: 0; padding: 1cm 1.1cm !important; margin: 0; }
         }
 
-        .judul-kuasi { text-align: center; font-weight: bold; font-size: 14pt; line-height: 1.25; margin-bottom: 24px; text-decoration: none; }
+
         
         table.tabel-barang { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
         table.tabel-barang th, table.tabel-barang td { border: 1px solid black; padding: 6px; text-align: center; font-size: 10pt;}
