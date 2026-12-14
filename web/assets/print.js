@@ -395,7 +395,7 @@
       const kuasiDateLine='Pada Hari '+kuasiDay+' Tanggal '+kuasiDateWords+' Bulan '+kuasiMonth+' Tahun '+kuasiYearWords+',';
       const bastKuasi=kuasi.length?`<section class="sheet bast-kuasi-sheet">${kop()}
         <div class="kuasi-heading">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
-        <p class="kuasi-opening">${kuasiDateLine}<br>Menyerahkan Barang dari Gudang UPTD PPD Malingping ke Bapenda :</p>
+        <p class="kuasi-opening">${kuasiDateLine} Menyerahkan Barang dari Gudang UPTD PPD Malingping ke Ruangan ${esc(head.tujuan_ruangan||receiver||"-")}.</p>
         <table class="data kuasi-data"><thead><tr><th>No</th><th>Jenis Barang</th><th>No Dus</th><th>No Rator</th><th>Merk</th><th>Jumlah</th><th>Satuan</th><th>Keterangan</th></tr></thead>
         <tbody>${kuasi.map((d,i)=>{const noDus=d.nomor_dus||'-';const noRator=(d.nomor_awal&&d.nomor_akhir)?(d.nomor_awal+' - '+d.nomor_akhir):'-';return `<tr><td class="center">${i+1}</td><td>${esc(d.barang?.nama_barang||'-')}</td><td class="center">${esc(noDus)}</td><td class="center">${esc(noRator)}</td><td class="center">${esc(d.barang?.merk||'')}</td><td class="center">${Number(d.jumlah)||0}</td><td class="center">${esc(d.barang?.satuan||'-')}</td><td>Barang Kuasi</td></tr>`;}).join('')}</tbody></table>
         <div class="kuasi-terms"><div>Dengan ketentuan sebagai berikut :</div><ol>
