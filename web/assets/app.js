@@ -2325,19 +2325,30 @@ async function bindKeluarForm(){
   $('k_penyerah').onchange=()=>fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');
   $('k_penerima').onchange=()=>fillPegawai('k_penerima','k_jabatan','k_nip','k_tujuan');
   $('k_tujuan').oninput=()=>{$('k_tujuan').dataset.auto='0';};
-  const accountName=String(profile?.nama_lengkap||session?.user?.email||'').trim();
+  const accountName=String(profile?.nama_lengkap||profile?.nama_pegawai||session?.user?.email||'').trim();
   if(accountName){
-    let preferred=pegawai.find(p=>String(p.nama_pegawai||'').trim().toLowerCase()===accountName.toLowerCase());
-    if(!preferred){
+    const normalizeIdentity=value=>String(value||'').trim().toLocaleLowerCase('id-ID').replace(/[^a-z0-9]/g,'');
+    const identityCandidates=[profile?.nama_lengkap,profile?.nama_pegawai,profile?.username,session?.user?.email?.split('@')[0]]
+      .map(normalizeIdentity).filter(Boolean);
+    const profileNip=String(profile?.nip||profile?.nip_pegawai||'').trim();
+    const preferred=pegawai.find(p=>
+      (profileNip&&String(p.nip||'').trim()===profileNip) ||
+      identityCandidates.includes(normalizeIdentity(p.nama_pegawai))
+    );
+    if(preferred){
+      $('k_penyerah').value=preferred.nama_pegawai;
+    }else{
       const option=document.createElement('option');
       option.value=accountName;
       option.textContent=accountName;
-      option.dataset.nip='';
-      option.dataset.jabatan='';
+      option.dataset.nip=profileNip;
+      option.dataset.jabatan=String(profile?.jabatan||profile?.jabatan_pegawai||'');
       $('k_penyerah').appendChild(option);
+      $('k_penyerah').value=accountName;
     }
-    $('k_penyerah').value=preferred?.nama_pegawai||accountName;
     fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');
+    if(!$('k_penyerah_jabatan').value && profile?.jabatan)$('k_penyerah_jabatan').value=profile.jabatan;
+    if(!$('k_penyerah_nip').value && profileNip)$('k_penyerah_nip').value=profileNip;
   }
 
   const box=$('keluarItems');
