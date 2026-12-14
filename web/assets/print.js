@@ -395,77 +395,33 @@
       </section>`:'';
 
 
-      // BEND29 memakai HPP FIFO aktual, bukan harga_terakhir Master Barang.
-      // Harga Kuasi tetap menggunakan harga referensi karena memiliki mekanisme
-      // alokasi batch/nomor seri tersendiri, bukan lapisan FIFO umum.
-      const bendCosts=new Map();
-      details.forEach(d=>{
-        const qty=Number(d.jumlah)||0;
-        const isKuasi=String(d.barang?.kategori?.nama_kategori||'').toLowerCase().includes('kuasi');
-        if(isKuasi){
-          const price=Number(d.barang?.harga_terakhir)||0;
-          bendCosts.set(d.id,{unitPrice:price,value:qty*price});
-        }else{
-          bendCosts.set(d.id,requireFifoCost(fifoByDetail,d.id,qty,'BEND29'));
-        }
-      });
-      const total=details.reduce((sum,d)=>sum+(bendCosts.get(d.id)?.value||0),0);
-      const bendRows=details.map((d,i)=>{
-        const cost=bendCosts.get(d.id)||{unitPrice:0,value:0};
-        const price=cost.unitPrice;
-        const qty=Number(d.jumlah||0);
-        const totalRow=cost.value;
-        return '<tr><td class="center">'+(i+1)+'</td><td>'+esc(d.barang?.nama_barang||'-')+'</td><td class="center">'+esc(d.barang?.satuan||'-')+'</td><td class="center">'+qty+'</td><td class="center">'+serial(d)+'</td><td class="right">'+(price?rupiah(price):'-')+'</td><td class="right">'+(totalRow?rupiah(totalRow):'-')+'</td></tr>'
-      }).join('');
-      const bend29=`<section class='sheet bend29-landscape'><div class='bend29-document'>${kop()}
-        <table class='bend-head'>
-          <tr>
-            <td style='width:67%'>
-              <div class='bend-title'>BUKTI BARANG DARI PEMERINTAH PROVINSI BANTEN</div>
-              <div class='bend-subtitle'>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</div>
-              <table class='bend-meta'>
-                <tr><td>GUDANG</td><td>:</td><td>UPTD PPD Malingping</td></tr>
-                <tr><td>BUKTI BARANG DARI</td><td>:</td><td>PENGURUS BARANG</td></tr>
-                <tr><td>KEPADA</td><td>:</td><td><b>${esc(head.tujuan_ruangan||'-')}</b></td></tr>
-              </table>
-            </td>
-            <td style='width:33%'>
-              <table class='bend-model'><tr><th colspan='2'>MODEL : 29</th></tr>
-                <tr><td>Nomor</td><td>${no}/BEND29/UPTD.PPD.MLP/${String(new Date(head.tanggal_keluar).getFullYear())}</td></tr>
-                <tr><td>Tanggal</td><td>${dateWithDay(head.tanggal_keluar)}</td></tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-        <table class='data'>
-          <thead><tr>
-            <th style='width:6%'>NO</th>
-            <th>NAMA BARANG</th>
-            <th style='width:13%'>SATUAN</th>
-            <th style='width:11%'>JUMLAH</th>
-            <th style='width:18%'>NOMOR SERI</th>
-            <th style='width:15%'>HARGA SATUAN</th>
-            <th style='width:17%'>JUMLAH HARGA</th>
-          </tr></thead>
-          <tbody>${bendRows}</tbody>
-          <tfoot><tr><th colspan='6' class='right'>TOTAL</th><th class='right'>${rupiah(total)}</th></tr></tfoot>
-        </table>
-        <div class='bend29-tail'>
-          <p class='small'>Terbilang nilai barang: <b class='terbilang'>${esc(terbilangRupiah(total))}</b>.</p>
-          <table class='tail-meta'><tr>
-            <td>Daerah/Unit : <b>${esc(head.tujuan_ruangan||'-')}</b><br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</td>
-            <td><div class='bend-made'>Dibuat di Malingping<br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</div></td>
-          </tr></table>
-          <div class='signature-group'><table class='bend29-sign'><tr>
-            <td>Yang Menerima,</td><td>Pengurus Barang,</td><td>Mengetahui,<br>${esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')}</td>
-          </tr><tr><td class='sign-space'></td><td class='sign-space'></td><td class='sign-space'></td></tr>
-          <tr><td><span class='name'>${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
-            <td><span class='name'>${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td>
-            <td><span class='name'>${esc((kepala?.nama_pegawai||'-').toUpperCase())}</span><br>NIP. ${esc(kepala?.nip||'-')}</td>
-          </tr></table></div>
-          <p class='small' style='margin-top:3px'>Rangkap 3 (tiga).</p>
-        </div>
-      </div></section>`;
+      // BEND29 hanya memuat rincian kuantitas barang; tidak menampilkan harga/nilai.
+      const totalQty=details.reduce((sum,d)=>sum+(Number(d.jumlah)||0),0);
+      const bendRows=details.map((d,i)=>'<tr><td class="center">'+(i+1)+'</td><td>'+esc(d.barang?.nama_barang||'-')+'</td><td class="center">'+esc(d.barang?.satuan||'-')+'</td><td class="center">'+(Number(d.jumlah)||0)+'</td><td class="center">'+serial(d)+'</td></tr>').join('');
+      const bend29='<section class="sheet bend29-landscape"><div class="bend29-document">'+kop()+
+        '<table class="bend-head"><tr><td style="width:67%">'+
+          '<div class="bend-title">BUKTI BARANG DARI PEMERINTAH PROVINSI BANTEN</div>'+
+          '<div class="bend-subtitle">UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</div>'+
+          '<table class="bend-meta"><tr><td>GUDANG</td><td>:</td><td>UPTD PPD Malingping</td></tr>'+
+          '<tr><td>BUKTI BARANG DARI</td><td>:</td><td>PENGURUS BARANG</td></tr>'+
+          '<tr><td>KEPADA</td><td>:</td><td><b>'+esc(head.tujuan_ruangan||'-')+'</b></td></tr></table></td>'+
+          '<td style="width:33%"><table class="bend-model"><tr><th colspan="2">MODEL : 29</th></tr>'+
+          '<tr><td>Nomor</td><td>'+no+'/BEND29/UPTD.PPD.MLP/'+String(new Date(head.tanggal_keluar).getFullYear())+'</td></tr>'+
+          '<tr><td>Tanggal</td><td>'+dateWithDay(head.tanggal_keluar)+'</td></tr></table></td></tr></table>'+
+        '<table class="data"><thead><tr><th style="width:7%">NO</th><th>NAMA BARANG</th>'+
+          '<th style="width:15%">SATUAN</th><th style="width:13%">JUMLAH</th><th style="width:25%">NOMOR SERI</th></tr></thead>'+
+          '<tbody>'+bendRows+'</tbody><tfoot><tr><th colspan="3" class="right">TOTAL JUMLAH</th>'+
+          '<th class="center">'+totalQty.toLocaleString('id-ID')+'</th><th></th></tr></tfoot></table>'+
+        '<div class="bend29-tail"><table class="tail-meta"><tr>'+
+          '<td>Daerah/Unit : <b>'+esc(head.tujuan_ruangan||'-')+'</b><br>Tanggal : '+dateWithDay(head.tanggal_keluar)+'</td>'+
+          '<td><div class="bend-made">Dibuat di Malingping<br>Tanggal : '+dateWithDay(head.tanggal_keluar)+'</div></td></tr></table>'+
+          '<div class="signature-group"><table class="bend29-sign"><tr><td>Yang Menerima,</td><td>Pengurus Barang,</td>'+
+          '<td>Mengetahui,<br>'+esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')+'</td></tr>'+
+          '<tr><td class="sign-space"></td><td class="sign-space"></td><td class="sign-space"></td></tr>'+
+          '<tr><td><span class="name">'+esc(receiver.toUpperCase())+'</span><br>NIP. '+esc(head.penerima_nip||'-')+'</td>'+
+          '<td><span class="name">'+esc(from.toUpperCase())+'</span><br>NIP. '+esc(head.penyerah_nip||'-')+'</td>'+
+          '<td><span class="name">'+esc((kepala?.nama_pegawai||'-').toUpperCase())+'</span><br>NIP. '+esc(kepala?.nip||'-')+'</td>'+
+          '</tr></table></div><p class="small" style="margin-top:3px">Rangkap 3 (tiga).</p></div></div></section>';
       openPrint('Dokumen Barang Keluar #'+id,nota+bastRegular+bastKuasi+bend29,'portrait',printWindow);
     } catch(e) {
       try { printWindow.close(); } catch (_) {}
