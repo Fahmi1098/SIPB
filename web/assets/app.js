@@ -2325,8 +2325,20 @@ async function bindKeluarForm(){
   $('k_penyerah').onchange=()=>fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');
   $('k_penerima').onchange=()=>fillPegawai('k_penerima','k_jabatan','k_nip','k_tujuan');
   $('k_tujuan').oninput=()=>{$('k_tujuan').dataset.auto='0';};
-  const preferred=pegawai.find(p=>String(p.nama_pegawai||'').trim().toLowerCase()===String(profile?.nama_lengkap||'').trim().toLowerCase());
-  if(preferred){$('k_penyerah').value=preferred.nama_pegawai;fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');}
+  const accountName=String(profile?.nama_lengkap||session?.user?.email||'').trim();
+  if(accountName){
+    let preferred=pegawai.find(p=>String(p.nama_pegawai||'').trim().toLowerCase()===accountName.toLowerCase());
+    if(!preferred){
+      const option=document.createElement('option');
+      option.value=accountName;
+      option.textContent=accountName;
+      option.dataset.nip='';
+      option.dataset.jabatan='';
+      $('k_penyerah').appendChild(option);
+    }
+    $('k_penyerah').value=preferred?.nama_pegawai||accountName;
+    fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');
+  }
 
   const box=$('keluarItems');
   const dateLabel=value=>value?String(value).split('-').reverse().join('/'):'-';
