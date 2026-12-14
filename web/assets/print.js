@@ -25,6 +25,8 @@
 
   const dateWithDay = v => v ? `${dayName(v)}, ${dateText(v)}` : '-';
 
+  const titleCase = s => String(s||'').split(' ').map(x=>x?x.charAt(0).toUpperCase()+x.slice(1):x).join(' ');
+
   const dateFormalBAST = v => {
     if (!v) return '-';
     const d = new Date(v);
@@ -150,6 +152,18 @@
         .bend29-sign{width:100%;border-collapse:collapse;margin-top:5px;text-align:center}
         .bend29-sign td{width:33.333%;border:0;vertical-align:top;font-size:9pt;line-height:1.2}
         .bend29-sign .sign-space{height:28px}
+        .bast-kuasi-sheet{font-family:'Times New Roman',serif;font-size:11pt;padding:16mm 18mm 14mm;min-height:297mm;color:#000}
+        .kuasi-heading{text-align:center;font-weight:bold;font-size:12pt;line-height:1.35;margin:0 0 22px}
+        .kuasi-opening{line-height:1.35;margin:0 0 38px;text-align:left}
+        .kuasi-data{width:100%;border-collapse:collapse;margin:0 0 26px;font-size:10pt}
+        .kuasi-data th,.kuasi-data td{border:1px solid #000;padding:2px 4px;line-height:1.15}
+        .kuasi-data th{text-align:center;font-weight:bold}
+        .kuasi-terms{margin:0 6% 22px;line-height:1.3;text-align:justify}
+        .kuasi-terms ol{margin:0;padding-left:22px}
+        .kuasi-terms li{padding-left:3px;margin-bottom:2px}
+        .kuasi-sign{width:100%;border-collapse:collapse;text-align:center;font-weight:bold;font-size:10.5pt;margin-top:18px}
+        .kuasi-sign td{width:50%;vertical-align:top;border:0;padding:0 4px}
+        .kuasi-sign-space{height:88px}
         .bast-parties{font-size:11pt;line-height:1.4;margin:0 0 9px 22px;padding:0}
         .bast-parties li{padding-left:4px;margin-bottom:4px}
         .bast-closing{break-inside:avoid;page-break-inside:avoid}
@@ -370,28 +384,25 @@
       </section>`:'';
 
 
-      const bastKuasi=kuasi.length?`<section class="sheet">${kop()}
-        <div class="title">BERITA ACARA SERAH TERIMA BARANG BERSERI/KUASI</div>
-        <div class="doc-number">NOMOR : ${no}/BAST-K/UPTD.PPD.MLP/${new Date(head.tanggal_keluar).getFullYear()}</div>
-        ${statusMark}
-        <p>${dateFormalBAST(head.tanggal_keluar)} bertempat di UPTD Pengelolaan Pendapatan Daerah Malingping, telah dilaksanakan serah terima barang berseri/kuasi antara:</p>
-        <ol class="bast-parties">
-          <li><b>${esc(from)}</b>, dalam hal ini bertindak selaku Pengurus Barang pada UPTD Pengelolaan Pendapatan Daerah Malingping, yang menyerahkan barang.</li>
-          <li><b>${esc(receiver)}</b>, dalam hal ini bertindak selaku penerima barang untuk ruangan <b>${esc(head.tujuan_ruangan||'Umum')}</b>.</li>
-        </ol>
-        <p>Pengurus Barang menyerahkan dan penerima barang menerima barang berseri/kuasi dengan rincian sebagai berikut:</p>
-        <table class="data"><thead><tr><th style="width:7%">NO</th><th>NAMA BARANG</th><th style="width:14%">JUMLAH</th><th style="width:14%">SATUAN</th><th>NOMOR SERI / DUS</th></tr></thead>
-        <tbody>${kuasi.map((d,i)=>`<tr><td class="center">${i+1}</td><td>${esc(d.barang?.nama_barang||'-')}</td><td class="center">${d.jumlah}</td><td class="center">${esc(d.barang?.satuan||'-')}</td><td class="center">${serial(d)}</td></tr>`).join('')}</tbody></table>
-        <div class="bast-closing">
-          <p>Barang berseri/kuasi sebagaimana tercantum dalam daftar di atas telah diserahterimakan sesuai rincian nomor seri atau nomor dus dan jumlah yang tercantum. Barang diterima untuk dicatat dalam administrasi persediaan serta digunakan sesuai peruntukannya.</p>
-          <p>Demikian Berita Acara Serah Terima Barang Berseri/Kuasi ini dibuat dan ditandatangani dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
-          <table class="bast-made-layout"><tr><td></td><td><div class="bend-made">Dibuat di Malingping<br>Tanggal : ${dateWithDay(head.tanggal_keluar)}</div></td></tr></table>
-          <div class="signature-group"><table class="sign"><tr>
-            <td>Yang Menerima,</td><td>Yang Menyerahkan,</td>
-          </tr><tr><td class="space-sm"></td><td class="space-sm"></td></tr>
-          <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
-          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table></div>
-        </div>
+      const kuasiDate=new Date(head.tanggal_keluar);
+      const kuasiDay=titleCase(dayName(head.tanggal_keluar));
+      const kuasiDateWords=titleCase(terbilang(kuasiDate.getDate()));
+      const kuasiMonth=titleCase(new Intl.DateTimeFormat('id-ID',{month:'long'}).format(kuasiDate));
+      const kuasiYearWords=titleCase(terbilang(kuasiDate.getFullYear()));
+      const kuasiDateLine='Pada Hari '+kuasiDay+' Tanggal '+kuasiDateWords+' Bulan '+kuasiMonth+' Tahun '+kuasiYearWords+',';
+      const bastKuasi=kuasi.length?`<section class="sheet bast-kuasi-sheet">
+        <div class="kuasi-heading">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
+        <p class="kuasi-opening">${kuasiDateLine}<br>Menyerahkan Barang dari Gudang UPTD PPD Malingping ke Bapenda :</p>
+        <table class="data kuasi-data"><thead><tr><th>No</th><th>Jenis Barang</th><th>No Dus</th><th>No Rator</th><th>Merk</th><th>Jumlah</th><th>Satuan</th><th>Keterangan</th></tr></thead>
+        <tbody>${kuasi.map((d,i)=>{const noDus=d.nomor_dus||'-';const noRator=(d.nomor_awal&&d.nomor_akhir)?(d.nomor_awal+' - '+d.nomor_akhir):'-';return `<tr><td class="center">${i+1}</td><td>${esc(d.barang?.nama_barang||'-')}</td><td class="center">${esc(noDus)}</td><td class="center">${esc(noRator)}</td><td class="center">${esc(d.barang?.merk||'')}</td><td class="center">${Number(d.jumlah)||0}</td><td class="center">${esc(d.barang?.satuan||'-')}</td><td>Barang Kuasi</td></tr>`;}).join('')}</tbody></table>
+        <div class="kuasi-terms"><div>Dengan ketentuan sebagai berikut :</div><ol>
+          <li>Berita Acara Serah Terima SKPD Ini Sesuai Dengan Nomor Rator yang Tertera di Dalam Dus Atas Dasar Dokumentasi Penyerahan SKPD.;</li>
+          <li>Tidak diperkenankan mengalihkan Atau dimanfaatkan yang Bukan Semestinya ;</li>
+          <li>Kasir Pelayanan yang Sudah Menerima SKPD Sesuai Poin 1 (satu), bertanggung jawab atas segala kerusakan dan Kehilangan.</li>
+        </ol></div>
+        <table class="kuasi-sign"><tr><td>Yang Menyerahkan<br>Pengurus Barang Pembantu</td><td>Yang Menerima<br>Koordinator Pelayanan</td></tr>
+          <tr><td class="kuasi-sign-space"></td><td class="kuasi-sign-space"></td></tr>
+          <tr><td><u>MOCHAMAD RAHMATULLAH, SE</u><br>NIP : 19860127 201001 1 003</td><td>....................................................</td></tr></table>
       </section>`:'';
 
 
