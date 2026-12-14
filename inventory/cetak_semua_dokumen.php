@@ -132,6 +132,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
         
         .dokumen-card { margin-bottom: 30px; page-break-after: always; }
         .kertas-potrait { background: white; padding: 1.5cm 2cm; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 21cm; min-height: 29.7cm; margin: 0 auto; box-sizing: border-box; }
+        .kertas-kuasi { width: 21cm; min-height: 29.7cm; padding: 1cm 1.1cm; }
         .kertas-landscape { background: white; padding: 1.5cm 2cm; box-shadow: 0 0 10px rgba(0,0,0,0.1); width: 29.7cm; min-height: 21cm; margin: 0 auto; box-sizing: border-box; }
         
         @media print {
@@ -243,7 +244,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
             .kertas-kuasi { width: 100%; min-height: 0; padding: 1cm 1.1cm !important; margin: 0; }
         }
 
-        .judul-kuasi { text-align: center; font-weight: bold; font-size: 14pt; line-height: 1.25; margin-bottom: 24px; text-decoration: none; }
+
         
         table.tabel-barang { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
         table.tabel-barang th, .tabel-barang td { border: 1px solid black; padding: 6px; text-align: center; font-size: 10pt;}
