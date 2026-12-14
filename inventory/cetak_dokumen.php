@@ -408,10 +408,11 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
                     </tr>
                     <tr>
                         <td style="vertical-align: bottom;">
-                            <span class="ttd-nama">....................................................</span></td>
+                            <span class="ttd-nama"><?= strtoupper(htmlspecialchars($header['penyerah_nama'])); ?></span><br>
+                            <?= $label_nip_penyerah ?> <?= htmlspecialchars($header['penyerah_nip'] ?: '-'); ?>
+                        </td>
                         <td style="vertical-align: bottom;">
-                            <span class="ttd-nama"><?= strtoupper(htmlspecialchars($header['penerima_nama'])); ?></span><br>
-                            <?= $label_nip_penerima ?> <?= htmlspecialchars($header['penerima_nip'] ?: '-'); ?>
+                            <span class="ttd-nama">....................................................</span>
                         </td>
                     </tr>
                 </table>
