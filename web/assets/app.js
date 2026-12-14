@@ -1588,7 +1588,7 @@ async function riwayatPage(){
     const categories=[...new Set(r.items.map(i=>i.category).filter(Boolean))].join('|');
     return '<tr data-type="'+r.type+'" data-status="'+r.status+'" data-date="'+esc(r.date||'')+'" data-category="'+esc(categories)+'" data-search="'+esc(searchable)+'">'+
       '<td><span class="badge-soft '+(r.type==='MASUK'?'success':'')+'">'+r.type+'</span></td>'+
-      '<td>'+fmtDate(r.date)+'</td><td>#'+r.id+'</td><td><strong>'+esc(r.party)+'</strong></td>'+
+      '<td>'+fmtDate(r.date)+'</td><td>#'+r.id+'</td><td><strong>'+esc(r.party)+'</strong>'+(r.partyNip?'<small>NIP: '+esc(r.partyNip)+'</small>':'')+'</td>'+
       '<td>'+esc(r.target)+'</td><td>'+esc(r.doc)+'</td><td>'+r.items.length+'</td>'+
       '<td><span class="badge-soft '+(r.status==='AKTIF'?'success':'')+'">'+r.status+'</span></td>'+
       '<td><div class="actions"><button class="btn-sm history-detail" data-key="'+r.type+'_'+r.id+'">Detail</button>'+
