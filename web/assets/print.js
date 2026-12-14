@@ -403,7 +403,7 @@
         </ol></div>
         <table class="kuasi-sign"><tr><td>Yang Menyerahkan<br>Pengurus Barang Pembantu</td><td>Yang Menerima<br>Koordinator Pelayanan</td></tr>
           <tr><td class="kuasi-sign-space"></td><td class="kuasi-sign-space"></td></tr>
-          <tr><td><u>MOCHAMAD RAHMATULLAH, SE</u><br>NIP : 19860127 201001 1 003</td><td><u>${esc(receiver.toUpperCase())}</u><br>NIP : ${esc(head.penerima_nip||'-')}</td></tr></table>
+          <tr><td><u>${esc(from.toUpperCase())}</u><br>NIP : ${esc(head.penyerah_nip||'-')}</td><td><u>${esc(receiver.toUpperCase())}</u><br>NIP : ${esc(head.penerima_nip||'-')}</td></tr></table>
       </section>`:'';
 
 
