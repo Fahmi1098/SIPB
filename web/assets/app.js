@@ -2327,16 +2327,38 @@ async function bindKeluarForm(){
   $('k_tujuan').oninput=()=>{$('k_tujuan').dataset.auto='0';};
   const accountName=String(profile?.nama_lengkap||profile?.nama_pegawai||session?.user?.email||'').trim();
   if(accountName){
-    const normalizeIdentity=value=>String(value||'').trim().toLocaleLowerCase('id-ID').replace(/[^a-z0-9]/g,'');
+    const normalizeIdentity=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim().toLocaleLowerCase('id-ID').replace(/[^a-z0-9]/g,'');
     const identityCandidates=[profile?.nama_lengkap,profile?.nama_pegawai,profile?.username,session?.user?.email?.split('@')[0]]
       .map(normalizeIdentity).filter(Boolean);
     const profileNip=String(profile?.nip||profile?.nip_pegawai||'').trim();
-    const preferred=pegawai.find(p=>
+    const exactMatch=pegawai.find(p=>
       (profileNip&&String(p.nip||'').trim()===profileNip) ||
       identityCandidates.includes(normalizeIdentity(p.nama_pegawai))
     );
+    // Jika nama akun dan nama pada master pegawai tidak persis sama,
+    // gunakan kecocokan kata yang unik agar Jabatan dan NIP tetap terisi tanpa memilih orang secara sembarang.
+    const fuzzyMatches=exactMatch?[]:pegawai.map(p=>{
+      const normalized=normalizeIdentity(p.nama_pegawai);
+      const score=identityCandidates.reduce((best,candidate)=>{
+        if(candidate.length<5||normalized.length<5)return best;
+        if(normalized.includes(candidate)||candidate.includes(normalized))return Math.max(best,Math.min(normalized.length,candidate.length));
+        const parts=String(p.nama_pegawai||'').toLocaleLowerCase('id-ID').split(/\\s+/).filter(x=>x.length>=3);
+        const accountParts=[profile?.nama_lengkap,profile?.username,session?.user?.email?.split('@')[0]].filter(Boolean).join(' ').toLocaleLowerCase('id-ID').split(/\\s+/).filter(x=>x.length>=3);
+        const overlap=parts.filter(part=>accountParts.some(x=>x===part)).length;
+        return overlap>=2?Math.max(best,overlap*10):best;
+      },0);
+      return {person:p,score};
+    }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+    const preferred=exactMatch||(
+      fuzzyMatches.length&&(!fuzzyMatches[1]||fuzzyMatches[0].score>fuzzyMatches[1].score)
+        ?fuzzyMatches[0].person:null
+    );
     if(preferred){
       $('k_penyerah').value=preferred.nama_pegawai;
+      fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');
+      // Ambil langsung dari baris master pegawai sebagai sumber utama.
+      $('k_penyerah_jabatan').value=String(preferred.jabatan||'');
+      $('k_penyerah_nip').value=String(preferred.nip||'');
     }else{
       const option=document.createElement('option');
       option.value=accountName;
@@ -2345,10 +2367,10 @@ async function bindKeluarForm(){
       option.dataset.jabatan=String(profile?.jabatan||profile?.jabatan_pegawai||'');
       $('k_penyerah').appendChild(option);
       $('k_penyerah').value=accountName;
+      fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');
+      if(!$('k_penyerah_jabatan').value)$('k_penyerah_jabatan').value=String(profile?.jabatan||profile?.jabatan_pegawai||'');
+      if(!$('k_penyerah_nip').value)$('k_penyerah_nip').value=profileNip;
     }
-    fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');
-    if(!$('k_penyerah_jabatan').value && profile?.jabatan)$('k_penyerah_jabatan').value=profile.jabatan;
-    if(!$('k_penyerah_nip').value && profileNip)$('k_penyerah_nip').value=profileNip;
   }
 
   const box=$('keluarItems');
