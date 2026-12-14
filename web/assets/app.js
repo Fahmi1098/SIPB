@@ -1153,7 +1153,7 @@ async function laporanPage(){
   const categoryOptions=categories.map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');
   return '<section class="card page-card report-page inventory-report-page">'+
     '<div class="report-print-header"><img src="assets/logo_banten.png" alt="Lambang Provinsi Banten"><div class="report-print-heading"><div>PEMERINTAH PROVINSI BANTEN</div><div>BADAN PENDAPATAN DAERAH</div><strong>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</strong><h1>LAPORAN POSISI PERSEDIAAN BARANG</h1><p id="reportPrintPeriod">Periode dan posisi stok.</p></div></div>'+
-    '<div class="section-head"><div><span class="eyebrow">PELAPORAN PERSEDIAAN</span><h2>Laporan Persediaan</h2><p>Posisi saldo awal, penambahan, pengeluaran, penyesuaian, dan nilai sisa per barang.</p></div><div class="kartu-head-actions"><span class="status-pill" id="reportResultCount">0 barang</span><button class="ghost" type="button" id="reportPrint">Cetak Laporan</button></div></div>'+
+    '<div class="section-head"><div><span class="eyebrow">PELAPORAN PERSEDIAAN</span><h2>Laporan Persediaan</h2><p>Posisi saldo awal, penambahan, pengeluaran, penyesuaian, dan nilai sisa per barang.</p></div><div class="kartu-head-actions"><span class="status-pill" id="reportResultCount">0 barang</span><button class="primary" type="button" id="reportExportRemaining">↓ Ekspor Sisa Barang</button><button class="ghost" type="button" id="reportPrint">Cetak Laporan</button></div></div>'+
     '<div class="report-filter-bar inventory-report-filters">'+
       '<label>Tanggal Awal<input id="reportFrom" type="date" value="'+REPORT_DEFAULT_FROM+'"></label>'+
       '<label>Tanggal Akhir / Posisi Stok<input id="reportTo" type="date" value="'+today+'"></label>'+
@@ -1269,6 +1269,7 @@ function applyLaporanFilter(){
       adjustmentQty,adjustmentValue,endingQty,endingValue,status,itemMissingFifo,sortCode:item.kode_barang||item.nama_barang||''});
   });
   visible.sort((a,b)=>idCollator.compare(a.sortCode,b.sortCode)||idCollator.compare(a.item.nama_barang||'',b.item.nama_barang||''));
+  window.__sipbVisibleInventoryReport=visible;
   const body=$('laporanPosisiTable')?.tBodies?.[0];
   if(body)body.innerHTML=visible.length?visible.map((r,index)=>{
     const money=v=>rupiah(Number(v)||0),outValue=r.outgoingValue===null?'<span class="badge-soft warning">FIFO belum lengkap</span>':money(r.outgoingValue);
@@ -1318,6 +1319,26 @@ function applyLaporanFilter(){
   const period='Periode '+fmtDate(from)+' s.d. '+fmtDate(to)+' · Posisi stok per '+fmtDate(to);
   $('reportPeriodCaption').textContent=period;$('reportPrintPeriod').textContent=period;
   const table=$('laporanPosisiTable');if(table){table.dataset.page='1';table.refreshPagination?.()}
+}
+
+
+function exportRemainingStockExcel(){
+  const rows=(window.__sipbVisibleInventoryReport||[]).filter(r=>Number(r.endingQty)>0&&!r.item.is_archived);
+  if(!rows.length){toast('Tidak ada sisa barang untuk diekspor.','error');return}
+  if(!window.XLSX){toast('Komponen Excel belum termuat. Muat ulang aplikasi lalu coba lagi.','error');return}
+  const to=$('reportTo')?.value||localDate();
+  const headers=['No.','Kode Barang','Nama Barang','Spesifikasi','Kategori','Satuan','Saldo Awal','Jumlah Masuk','Jumlah Keluar','Penyesuaian','Sisa Barang','Harga Satuan Rata-rata','Nilai Sisa'];
+  const data=rows.map((r,i)=>{
+    const qty=Number(r.endingQty)||0,value=Number(r.endingValue)||0;
+    return [i+1,r.item.kode_barang||'',r.item.nama_barang||'',r.item.keterangan||'',r.item.kategori?.nama_kategori||'Tanpa Kategori',r.item.satuan||'',
+      Number(r.openingQty)||0,Number(r.incomingQty)||0,Number(r.outgoingQty)||0,Number(r.adjustmentQty)||0,qty,qty?value/qty:0,value];
+  });
+  const ws=window.XLSX.utils.aoa_to_sheet([['REKAP SISA PERSEDIAAN BARANG'],['Posisi stok per '+fmtDate(to)],[],headers,...data]);
+  ws['!cols']=[{wch:7},{wch:16},{wch:38},{wch:42},{wch:22},{wch:12},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:22},{wch:20}];
+  const wb=window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(wb,ws,'Sisa Barang');
+  window.XLSX.writeFile(wb,'Rekap_Sisa_Barang_'+to+'.xlsx');
+  toast(rows.length+' jenis barang berhasil diekspor ke Excel.');
 }
 
 async function backupPage(){
@@ -1908,6 +1929,7 @@ function bind(page){
       if($('reportStockStatus'))$('reportStockStatus').value='';
       apply();
     });
+    $('reportExportRemaining')?.addEventListener('click',exportRemainingStockExcel);
     $('reportPrint')?.addEventListener('click',()=>window.print());
     apply();
   }
