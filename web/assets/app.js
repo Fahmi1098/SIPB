@@ -2367,7 +2367,10 @@ async function bindKeluarForm(){
     }
   };
   const refreshSelectedAvailability=()=>{
-    box.querySelectorAll('.transaction-row').forEach(updateSelectedAvailability);
+    box.querySelectorAll('.transaction-row').forEach(row=>{
+      updateSelectedAvailability(row);
+      updatePicker(row,row.querySelector('.ki-search')?.value||'');
+    });
   };
   $('k_tanggal').addEventListener('change',refreshSelectedAvailability);
   $('k_tanggal').addEventListener('blur',refreshSelectedAvailability);
@@ -2391,6 +2394,7 @@ async function bindKeluarForm(){
     const select=row.querySelector('.ki-barang'), search=row.querySelector('.ki-search'), results=row.querySelector('.ki-results'), info=row.querySelector('.ki-selected-info');
     if(!select||!search||!results)return;
     const q=String(query||'').trim();
+    const date=dmyDateToISO($('k_tanggal').value);
     const normalizedQuery=normalizeSearchText(q);
     const score=o=>{
       if(!normalizedQuery)return 0;
@@ -2404,19 +2408,21 @@ async function bindKeluarForm(){
       if(matchesSearch(ket,normalizedQuery))return 6;
       return 7;
     };
-    const matches=[...select.options].filter(o=>{
+    const matches=date?[...select.options].filter(o=>{
       if(!o.value)return false;
+      const item=items.find(x=>Number(x.id)===Number(o.value));
+      if(!item||availabilityFor(item,date).available<=0)return false;
       const hay=[o.textContent,o.dataset.kode,o.dataset.nama,o.dataset.keterangan].join(' ');
       return matchesSearch(hay,q);
-    }).sort((a,b)=>score(a)-score(b)||idCollator.compare(a.dataset.nama||a.textContent,b.dataset.nama||b.textContent)||idCollator.compare(a.dataset.kode||'',b.dataset.kode||'')||Number(a.value)-Number(b.value)).slice(0,30);
-    results.innerHTML=matches.length?matches.map(o=>'<button type="button" class="ki-result" data-value="'+esc(o.value)+'">'+
+    }).sort((a,b)=>score(a)-score(b)||idCollator.compare(a.dataset.nama||a.textContent,b.dataset.nama||b.textContent)||idCollator.compare(a.dataset.kode||'',b.dataset.kode||'')||Number(a.value)-Number(b.value)).slice(0,30):[];
+    results.innerHTML=!date?'<div class="ki-no-result">Pilih tanggal keluar terlebih dahulu.</div>':matches.length?matches.map(o=>'<button type="button" class="ki-result" data-value="'+esc(o.value)+'">'+
       '<strong>'+esc(o.dataset.kode||'Tanpa kode')+'</strong>'+
       '<span>'+esc(o.textContent.replace(/^.*?— /,'').replace(/ — stok.*$/,''))+'</span>'+
       (o.dataset.keterangan?'<small>'+esc(o.dataset.keterangan)+'</small>':'')+
       '<em>Stok '+esc(o.dataset.stock||'0')+' '+esc(o.dataset.unit||'')+'</em>'+
       '</button>').join(''):'<div class="ki-no-result">Barang tidak ditemukan.</div>';
     results.classList.toggle('open',document.activeElement===search||!!q);
-    if(!select.value)info.innerHTML='<span class="muted">Belum ada barang dipilih</span>';
+    if(!select.value)info.innerHTML='<span class="muted">'+(date?'Belum ada barang dipilih':'Pilih tanggal keluar untuk melihat barang yang tersedia')+'</span>';
   };
   const applySelected=(row,value)=>{
     const select=row.querySelector('.ki-barang'),search=row.querySelector('.ki-search'),results=row.querySelector('.ki-results'),info=row.querySelector('.ki-selected-info');
