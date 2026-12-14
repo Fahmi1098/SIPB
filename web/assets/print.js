@@ -152,9 +152,10 @@
         .bend29-sign{width:100%;border-collapse:collapse;margin-top:5px;text-align:center}
         .bend29-sign td{width:33.333%;border:0;vertical-align:top;font-size:9pt;line-height:1.2}
         .bend29-sign .sign-space{height:28px}
-        .bast-kuasi-sheet{font-family:'Times New Roman',serif;font-size:11pt;padding:16mm 18mm 14mm;min-height:297mm;color:#000}
-        .kuasi-heading{text-align:center;font-weight:bold;font-size:12pt;line-height:1.35;margin:0 0 22px}
-        .kuasi-opening{line-height:1.35;margin:0 0 38px;text-align:left}
+        .bast-kuasi-sheet{font-family:'Times New Roman',serif;font-size:11pt;padding:12mm 16mm 14mm;min-height:297mm;color:#000}
+        .bast-kuasi-sheet .kop{margin-bottom:18px}
+        .kuasi-heading{text-align:center;font-weight:bold;font-size:12pt;line-height:1.3;margin:0 0 22px}
+        .kuasi-opening{line-height:1.35;margin:0 7px 38px;text-align:left}
         .kuasi-data{width:100%;border-collapse:collapse;margin:0 0 26px;font-size:10pt}
         .kuasi-data th,.kuasi-data td{border:1px solid #000;padding:2px 4px;line-height:1.15}
         .kuasi-data th{text-align:center;font-weight:bold}
@@ -390,7 +391,7 @@
       const kuasiMonth=titleCase(new Intl.DateTimeFormat('id-ID',{month:'long'}).format(kuasiDate));
       const kuasiYearWords=titleCase(terbilang(kuasiDate.getFullYear()));
       const kuasiDateLine='Pada Hari '+kuasiDay+' Tanggal '+kuasiDateWords+' Bulan '+kuasiMonth+' Tahun '+kuasiYearWords+',';
-      const bastKuasi=kuasi.length?`<section class="sheet bast-kuasi-sheet">
+      const bastKuasi=kuasi.length?`<section class="sheet bast-kuasi-sheet">${kop()}
         <div class="kuasi-heading">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
         <p class="kuasi-opening">${kuasiDateLine}<br>Menyerahkan Barang dari Gudang UPTD PPD Malingping ke Bapenda :</p>
         <table class="data kuasi-data"><thead><tr><th>No</th><th>Jenis Barang</th><th>No Dus</th><th>No Rator</th><th>Merk</th><th>Jumlah</th><th>Satuan</th><th>Keterangan</th></tr></thead>
@@ -402,7 +403,7 @@
         </ol></div>
         <table class="kuasi-sign"><tr><td>Yang Menyerahkan<br>Pengurus Barang Pembantu</td><td>Yang Menerima<br>Koordinator Pelayanan</td></tr>
           <tr><td class="kuasi-sign-space"></td><td class="kuasi-sign-space"></td></tr>
-          <tr><td><u>MOCHAMAD RAHMATULLAH, SE</u><br>NIP : 19860127 201001 1 003</td><td>....................................................</td></tr></table>
+          <tr><td><u>MOCHAMAD RAHMATULLAH, SE</u><br>NIP : 19860127 201001 1 003</td><td><u>${esc(receiver.toUpperCase())}</u><br>NIP : ${esc(head.penerima_nip||'-')}</td></tr></table>
       </section>`:'';
 
 
