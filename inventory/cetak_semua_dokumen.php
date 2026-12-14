@@ -106,6 +106,10 @@ $hari_array = array('Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabt
 $nama_hari = $hari_array[date('w', $timestamp)];
 $tgl_huruf = terbilang(date('j', $timestamp));
 $tahun_huruf = terbilang($tahun);
+$tanggal_huruf_kuasi = ucfirst(strtolower($tgl_huruf));
+$tahun_huruf_kuasi = preg_replace_callback('/ Puluh (.+)$/', function ($m) {
+    return ' puluh ' . strtolower($m[1]);
+}, $tahun_huruf);
 
 $tujuan_ruangan = htmlspecialchars($header['tujuan_ruangan'] ?? 'Umum');
 $id_str = str_pad($id_transaksi, 3, '0', STR_PAD_LEFT);
@@ -154,6 +158,91 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
         .garis-nota { border-bottom: 1.5px solid black; width: 100%; margin-bottom: 20px; margin-top: 10px; }
         
         .judul-dokumen { text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 20px; text-decoration: underline; }
+
+        .judul-kuasi {
+            text-align: center;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 12pt;
+            font-weight: bold;
+            line-height: 1.15;
+            margin: 0 0 22px;
+            text-decoration: none;
+        }
+        .kuasi-intro {
+            font-size: 10.5pt;
+            line-height: 1.25;
+            margin: 0 0 39px;
+            text-align: left;
+        }
+        table.kuasi-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            margin: 0;
+            page-break-inside: avoid;
+        }
+        table.kuasi-table th,
+        table.kuasi-table td {
+            border: 1px solid #000;
+            padding: 1px 3px;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 9pt;
+            line-height: 1.05;
+            text-align: center;
+            vertical-align: middle;
+            white-space: normal;
+        }
+        table.kuasi-table th { font-weight: bold; }
+        table.kuasi-table .kolom-nomor td { font-weight: bold; }
+        table.kuasi-table td.teks-kiri { text-align: left; }
+        .kuasi-ketentuan {
+            margin: 25px 0 0 46px;
+            font-size: 10.5pt;
+            line-height: 1.25;
+            text-align: justify;
+        }
+        .kuasi-ketentuan .judul-ketentuan { margin-bottom: 0; }
+        .kuasi-ketentuan ol {
+            margin: 0;
+            padding-left: 22px;
+        }
+        .kuasi-ketentuan li { padding-left: 2px; margin: 0; }
+        table.kuasi-ttd {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            margin-top: 25px;
+            text-align: center;
+            page-break-inside: avoid;
+        }
+        table.kuasi-ttd td {
+            width: 50%;
+            border: 0;
+            padding: 0 4px;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 10.5pt;
+            line-height: 1.2;
+            text-align: center;
+            vertical-align: top;
+        }
+        table.kuasi-ttd tr.ruang-ttd td { height: 86px; }
+        .kuasi-nama {
+            font-weight: bold;
+            text-decoration: underline;
+            white-space: nowrap;
+        }
+        .kuasi-nip { font-weight: bold; }
+        .kuasi-garis {
+            display: inline-block;
+            width: 210px;
+            height: 1px;
+            border-bottom: 2px dotted #000;
+            vertical-align: baseline;
+        }
+        @media print {
+            .kertas-kuasi { width: 100%; min-height: 0; padding: 1cm 1.1cm !important; margin: 0; }
+        }
+
         .judul-kuasi { text-align: center; font-weight: bold; font-size: 14pt; line-height: 1.25; margin-bottom: 24px; text-decoration: none; }
         
         table.tabel-barang { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
@@ -372,72 +461,83 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
 
     <?php if (count($details_kuasi) > 0): ?>
     <div class="dokumen-card">
-        <div class="kertas-potrait">
-            <div class="judul-kuasi">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
-            
-            <p style="text-align: justify; line-height: 1.5;">
-                Pada Hari <strong><?= $nama_hari ?></strong> Tanggal <strong><?= $tgl_huruf ?></strong> Bulan <strong><?= $nama_bulan[$bulan_angka] ?></strong> Tahun <strong><?= $tahun_huruf ?></strong>,<br>
-                Menyerahkan Barang dari Gudang UPTD PPD Malingping ke <strong><?= $tujuan_ruangan ?></strong>:
-            </p>
-
-            <table class="tabel-barang">
-                <thead style="background-color: #f2f2f2;">
-                    <tr>
-                        <th style="width: 5%;">No</th>
-                        <th style="width: 20%;">Jenis Barang</th>
-                        <th style="width: 8%;">No Dus</th>
-                        <th style="width: 25%;">No Rator</th>
-                        <th style="width: 12%;">Merk</th>
-                        <th style="width: 8%;">Jumlah</th>
-                        <th style="width: 10%;">Satuan</th>
-                        <th style="width: 12%;">Keterangan</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php $no = 1; foreach($details_kuasi as $d): ?>
-                    <tr>
-                        <td class="text-center"><?= $no++; ?></td>
-                        <td class="kiri"><?= htmlspecialchars($d['nama_barang']); ?></td>
-                        <td class="text-center"><?= !empty($d['nomor_dus']) ? htmlspecialchars($d['nomor_dus']) : '-'; ?></td>
-                        <td class="text-center"><?= htmlspecialchars($d['nomor_awal']); ?></td>
-                        <td class="text-center"><?= htmlspecialchars($d['merk']); ?></td>
-                        <td class="text-center"><?= htmlspecialchars($d['jumlah']); ?></td>
-                        <td class="text-center"><?= htmlspecialchars($d['satuan']); ?></td>
-                        <td class="text-center">Barang Kuasi</td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-            
-            <div style="text-align: justify; line-height: 1.5; margin-top: 15px;">
-                Dengan ketentuan sebagai berikut:<br>
-                1. Berita Acara Serah Terima SKPD Ini Sesuai Dengan Nomor Rator yang Tertera di Dalam Dus Atas Dasar Dokumentasi Penyerahan SKPD.;<br>
-                2. Tidak diperkenankan mengalihkan Atau dimanfaatkan yang Bukan Semestinya;<br>
-                3. Kasir Pelayanan yang Sudah Menerima SKPD Sesuai Poin 1 (Satu), bertanggung jawab atas segala kerusakan dan Kehilangan.
-            </div>
-
-            <table class="ttd-table" style="margin-top: 40px;">
-                <tr>
-                    <td style="width: 50%;">Yang Menyerahkan<br>Pengurus Barang Pembantu</td>
-                    <td style="width: 50%;">Yang Menerima<br>Kordinator Pelayanan</td>
-                </tr>
-                <tr>
-                    <td style="height: 80px;"></td>
-                    <td style="height: 80px;"></td>
-                </tr>
-                <tr>
-                    <td style="vertical-align: bottom;">
-                            <span class="ttd-nama"><?= strtoupper(htmlspecialchars($header['penyerah_nama'])); ?></span><br>
-                            <?= $label_nip_penyerah ?> <?= htmlspecialchars($header['penyerah_nip'] ?: '-'); ?>
-                        </td>
-                        <td style="vertical-align: bottom;">
-                            <span class="ttd-nama">....................................................</span>
-                        </td>
-                </tr>
-            </table>
+        <div class="kertas-potrait kertas-kuasi">
+                        <div class="judul-kuasi">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
+        
+                        <p class="kuasi-intro">
+                            Pada Hari <i><?= htmlspecialchars($nama_hari) ?></i> Tanggal <i><?= htmlspecialchars($tanggal_huruf_kuasi) ?></i> Bulan <i><?= htmlspecialchars($nama_bulan[$bulan_angka]) ?></i> Tahun <i><?= htmlspecialchars($tahun_huruf_kuasi) ?></i>,<br>
+                            Menyerahkan Barang dari Gudang UPTD PPD Malingping ke Bapenda :
+                        </p>
+        
+                        <table class="kuasi-table">
+                            <colgroup>
+                                <col style="width:5%">
+                                <col style="width:16%">
+                                <col style="width:10%">
+                                <col style="width:26%">
+                                <col style="width:8%">
+                                <col style="width:10%">
+                                <col style="width:9%">
+                                <col style="width:16%">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Jenis Barang</th>
+                                    <th>No Dus</th>
+                                    <th>No Rator</th>
+                                    <th>Merk</th>
+                                    <th>Jumlah</th>
+                                    <th>Satuan</th>
+                                    <th>Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="kolom-nomor">
+                                    <td>1</td><td>2</td><td>3</td><td>4</td>
+                                    <td>5</td><td>6</td><td>7</td><td>8</td>
+                                </tr>
+                                <?php $no = 1; foreach ($details_kuasi as $d): ?>
+                                <tr>
+                                    <td><?= $no++; ?></td>
+                                    <td class="teks-kiri"><?= htmlspecialchars($d['nama_barang'] ?? ''); ?></td>
+                                    <td><?= htmlspecialchars($d['nomor_dus'] ?? ''); ?></td>
+                                    <td><?= htmlspecialchars($d['nomor_awal'] ?? ''); ?></td>
+                                    <td><?= htmlspecialchars($d['merk'] ?? ''); ?></td>
+                                    <td><?= htmlspecialchars($d['jumlah'] ?? ''); ?></td>
+                                    <td><?= htmlspecialchars($d['satuan'] ?? ''); ?></td>
+                                    <td>Barang Kuasi</td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+        
+                        <div class="kuasi-ketentuan">
+                            <div class="judul-ketentuan">Dengan ketentuan sebagai berikut :</div>
+                            <ol>
+                                <li>Berita Acara Serah Terima SKPD Ini Sesuai Dengan Nomor Rator yang Tertera di Dalam Dus Atas Dasar Dokumentasi Penyerahan SKPD.;</li>
+                                <li>Tidak diperkenankan mengalihkan Atau dimanfaatkan yang Bukan Semestinya;</li>
+                                <li>Kasir Pelayanan yang Sudah Menerima SKPD Sesuai Poin 1 (Satu), bertanggung jawab atas segala kerusakan dan Kehilangan.</li>
+                            </ol>
+                        </div>
+        
+                        <table class="kuasi-ttd">
+                            <tr>
+                                <td><b>Yang Menyerahkan<br>Pengurus Barang Pembantu</b></td>
+                                <td><b>Yang Menerima<br>Kordinator Pelayanan</b></td>
+                            </tr>
+                            <tr class="ruang-ttd"><td></td><td></td></tr>
+                            <tr>
+                                <td>
+                                    <span class="kuasi-nama"><?= strtoupper(htmlspecialchars($header['penyerah_nama'] ?? '')); ?></span><br>
+                                    <span class="kuasi-nip">NIP : <?= htmlspecialchars($header['penyerah_nip'] ?? ''); ?></span>
+                                </td>
+                                <td><span class="kuasi-garis"></span></td>
+                            </tr>
+                        </table>
         </div>
     </div>
-    <?php endif; ?>
+
 
     <div class="dokumen-card">
         <div class="kertas-landscape">
