@@ -583,40 +583,23 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
                 <thead style="background-color: #f2f2f2;">
                     <tr>
                         <th width="5%">NO</th>
-                        <th width="40%">BARANG DITERIMA DARI GUDANG</th>
-                        <th width="10%">NOMOR<br>RATOR</th>
-                        <th width="10%">JUMLAH</th>
-                        <th width="10%">SATUAN</th>
-                        <th width="10%">HARGA SATUAN</th>
-                        <th width="15%">JUMLAH HARGA</th>
+                        <th width="45%">BARANG DITERIMA DARI GUDANG</th>
+                        <th width="15%">NOMOR<br>RATOR</th>
+                        <th width="15%">JUMLAH</th>
+                        <th width="20%">SATUAN</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php 
-                    $no = 1;
-                    $total_seluruh_harga = 0;
-                    foreach($details as $d): 
-                        $harga_satuan = (float)$d['harga_terakhir'];
-                        $jumlah_harga = $d['jumlah'] * $harga_satuan;
-                        $total_seluruh_harga += $jumlah_harga;
-                    ?>
+                    <?php $no = 1; foreach($details as $d): ?>
                     <tr>
                         <td><?= $no++; ?></td>
                         <td class="kiri"><?= htmlspecialchars($d['nama_barang']); ?></td>
                         <td><?= !empty($d['nomor_awal']) ? htmlspecialchars($d['nomor_awal']) : '-'; ?></td>
                         <td><?= number_format($d['jumlah']); ?></td>
                         <td><?= htmlspecialchars($d['satuan']); ?></td>
-                        <td class="kanan"><?= $harga_satuan > 0 ? number_format($harga_satuan, 0, ',', '.') : '-'; ?></td>
-                        <td class="kanan"><?= $jumlah_harga > 0 ? number_format($jumlah_harga, 0, ',', '.') : '-'; ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
-                <tfoot>
-                    <tr>
-                        <th colspan="6" class="kanan">TOTAL KESELURUHAN (Rp)</th>
-                        <th class="kanan"><?= $total_seluruh_harga > 0 ? number_format($total_seluruh_harga, 0, ',', '.') : '-'; ?></th>
-                    </tr>
-                </tfoot>
             </table>
 
             <table class="ttd-table">
