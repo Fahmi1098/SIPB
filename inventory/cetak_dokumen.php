@@ -144,6 +144,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
         .garis-nota { border-bottom: 1.5px solid black; width: 100%; margin-bottom: 20px; margin-top: 10px; }
         
         .judul { text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 20px; text-decoration: underline; }
+        .judul-kuasi { text-align: center; font-weight: bold; font-size: 14pt; line-height: 1.25; margin-bottom: 24px; text-decoration: none; }
         
         table.tabel-barang { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
         table.tabel-barang th, table.tabel-barang td { border: 1px solid black; padding: 6px; text-align: center; font-size: 10pt;}
@@ -165,7 +166,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
 <body>
 
     <div class="kertas">
-        
+        <?php if (!($jenis_cetak == 'bast' && count($details_kuasi) > 0 && count($details_regular) == 0)): ?>
         <table class="kop-surat">
             <tr>
                 <td style="width: 15%; text-align: center; vertical-align: middle;">
@@ -184,6 +185,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
             </tr>
         </table>
         <div class="garis-kop"></div>
+        <?php endif; ?>
 
         <?php if ($jenis_cetak == 'bend29'): ?>
             <table style="width: 100%; margin-bottom: 15px; font-size: 10pt; border:none;">
@@ -352,7 +354,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
                     <div style="page-break-before: always;"></div>
                 <?php endif; ?>
                 
-                <div class="judul" style="margin-bottom: 10px;">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
+                <div class="judul-kuasi">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
                 
                 <p style="text-align: justify; line-height: 1.5;">
                     Pada Hari <strong><?= $nama_hari ?></strong> Tanggal <strong><?= $tgl_huruf ?></strong> Bulan <strong><?= $nama_bulan[$bulan_angka] ?></strong> Tahun <strong><?= $tahun_huruf ?></strong>,<br>
@@ -406,9 +408,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
                     </tr>
                     <tr>
                         <td style="vertical-align: bottom;">
-                            <span class="ttd-nama"><?= strtoupper(htmlspecialchars($header['penyerah_nama'])); ?></span><br>
-                            <?= $label_nip_penyerah ?> <?= htmlspecialchars($header['penyerah_nip'] ?: '-'); ?>
-                        </td>
+                            <span class="ttd-nama">....................................................</span></td>
                         <td style="vertical-align: bottom;">
                             <span class="ttd-nama"><?= strtoupper(htmlspecialchars($header['penerima_nama'])); ?></span><br>
                             <?= $label_nip_penerima ?> <?= htmlspecialchars($header['penerima_nip'] ?: '-'); ?>
