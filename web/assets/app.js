@@ -2358,6 +2358,14 @@ async function bindKeluarForm(){
       return;
     }
     const availability=availabilityFor(item,date);
+    if(availability.available<=0){
+      select.value='';
+      const search=row.querySelector('.ki-search');
+      if(search)search.value='';
+      info.innerHTML='<small class="field-hint">Barang tidak tersedia pada tanggal '+dateLabel(date)+' atau stoknya sudah habis.</small>';
+      if(hint){hint.textContent='';hint.className='kuasi-hint'}
+      return;
+    }
     const notYet=availability.firstDate&&date<availability.firstDate;
     info.innerHTML=base+'<em class="'+(availability.available<1?'warning':'')+'">Tersedia pada '+dateLabel(date)+': '+availability.available+' '+esc(item.satuan||'')+'</em>'+
       (notYet?'<small class="field-hint">Penerimaan pertama: '+dateLabel(availability.firstDate)+'. Barang belum tersedia pada tanggal ini.</small>':'');
