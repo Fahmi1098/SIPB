@@ -169,13 +169,26 @@ require 'header.php';
                         
                         $no = 1;
                         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-                            $sql_det = "SELECT d.jumlah, d.nomor_awal, d.nomor_dus, b.nama_barang, b.satuan 
-                                        FROM detail_barang_keluar d 
-                                        JOIN barang b ON d.barang_id = b.id 
+                            $sql_det = "SELECT d.jumlah, d.nomor_awal, d.nomor_dus, b.nama_barang, b.satuan,
+                                               LOWER(COALESCE(k.nama_kategori, '')) AS kategori
+                                        FROM detail_barang_keluar d
+                                        JOIN barang b ON d.barang_id = b.id
+                                        LEFT JOIN kategori k ON b.kategori_id = k.id
                                         WHERE d.transaksi_keluar_id = ?";
+
                             $stmt_det = $pdo->prepare($sql_det);
                             $stmt_det->execute([$row['id']]);
                             $details = $stmt_det->fetchAll(PDO::FETCH_ASSOC);
+                            $has_kuasi = false;
+                            foreach ($details as $detail_check) {
+                                if (strpos($detail_check['kategori'] ?? '', 'kuasi') !== false) {
+                                    $has_kuasi = true;
+                                    break;
+                                }
+                            }
+                            $url_bast = $has_kuasi
+                                ? "cetak_bast_kuasi.php?id={$row['id']}"
+                                : "cetak_dokumen.php?id={$row['id']}&jenis=bast";
 
                             $tgl_asli = $row['tanggal_keluar'];
                             $tgl_tampil = date('d-m-Y', strtotime($tgl_asli));
@@ -211,7 +224,7 @@ require 'header.php';
                                                 <li><a class='dropdown-item fw-bold text-danger' href='cetak_semua_dokumen.php?id={$row['id']}' target='_blank'><i class='fas fa-file-pdf me-2'></i>Cetak Semua</a></li>
                                                 <li><hr class='dropdown-divider'></li>
                                                 <li><a class='dropdown-item' href='cetak_dokumen.php?id={$row['id']}&jenis=nota' target='_blank'><i class='fas fa-file-alt me-2'></i>Cetak Nota Dinas</a></li>
-                                                <li><a class='dropdown-item' href='cetak_dokumen.php?id={$row['id']}&jenis=bast' target='_blank'><i class='fas fa-file-signature me-2'></i>Cetak BAST</a></li>
+                                                <li><a class='dropdown-item' href='{$url_bast}' target='_blank'><i class='fas fa-file-signature me-2'></i>Cetak BAST</a></li>
                                                 <li><a class='dropdown-item' href='cetak_dokumen.php?id={$row['id']}&jenis=bend29' target='_blank'><i class='fas fa-file-invoice me-2'></i>Cetak BEND 29</a></li>
                                             </ul>
                                         </div>
