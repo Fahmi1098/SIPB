@@ -293,6 +293,20 @@ function e_bast_kuasi($value) {
             Barang-barang tersebut diserahkan dalam kondisi baik dan siap digunakan sesuai dengan kebutuhan operasional.
             Demikian Berita Acara Serah Terima Barang ini dibuat untuk digunakan sebagaimana mestinya.
         </p>
+        <table class="ttd" style="margin-top:50px">
+            <tr><td>Yang Menyerahkan,</td><td>Yang Menerima,</td></tr>
+            <tr class="ruang-ttd"><td></td><td></td></tr>
+            <tr>
+                <td>
+                    <span class="nama-penyerah"><?= strtoupper(e_bast_kuasi($header['penyerah_nama'])); ?></span><br>
+                    NIP : <?= e_bast_kuasi($header['penyerah_nip']); ?>
+                </td>
+                <td>
+                    <span class="nama-penyerah"><?= strtoupper(e_bast_kuasi($header['penerima_nama'])); ?></span><br>
+                    NIP : <?= e_bast_kuasi($header['penerima_nip']); ?>
+                </td>
+            </tr>
+        </table>
     </div>
 <?php endif; ?>
 
