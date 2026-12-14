@@ -331,6 +331,7 @@
       const fromRoom=head.tujuan_ruangan||'Umum';
       const receiverJob=head.penerima_jabatan||'Penerima Barang';
       const statusMark=active?'':'<p><span class="status">DIBATALKAN</span></p>';
+      const notaJenis=kuasi.length&&!regular.length?'Kuasi':regular.length&&!kuasi.length?'Habis Pakai':'Barang';
 
       const rows=(list,withPrice=false)=>list.map((d,i)=>`<tr>
         <td class="center">${i+1}</td><td>${esc(d.barang?.nama_barang||'-')}</td>
@@ -349,11 +350,11 @@
           <tr><td>Nomor</td><td>:</td><td>000.2.3.1/${no}/UPTD.PPD.MLP/${new Date(head.tanggal_keluar).getFullYear()}</td></tr>
           <tr><td>Sifat</td><td>:</td><td>Biasa</td></tr>
           <tr><td>Lampiran</td><td>:</td><td>1 (satu) lembar</td></tr>
-          <tr><td>Hal</td><td>:</td><td>Permintaan Barang Kuasi</td></tr>
+          <tr><td>Hal</td><td>:</td><td>Permintaan Barang ${notaJenis}</td></tr>
         </table>
         <div class="line thin"></div>
         ${statusMark}
-        <p class="intro">Sehubungan dengan kebutuhan barang kuasi untuk mendukung kelancaran pelaksanaan tugas pada <b>${esc(head.tujuan_ruangan||'Umum')}</b>, dengan ini disampaikan permintaan barang sebagai berikut:</p>
+        <p class="intro">Sehubungan dengan kebutuhan barang ${notaJenis.toLowerCase()} untuk mendukung kelancaran pelaksanaan tugas pada <b>${esc(head.tujuan_ruangan||'Umum')}</b>, dengan ini disampaikan permintaan barang sebagai berikut:</p>
         <table class="data"><thead><tr><th style="width:7%">NO</th><th>NAMA BARANG</th><th style="width:15%">JUMLAH</th><th style="width:15%">SATUAN</th><th>KETERANGAN</th></tr></thead>
         <tbody>${details.map((d,i)=>`<tr><td class="center">${i+1}</td><td>${esc(d.barang?.nama_barang||'-')}</td><td class="center">${d.jumlah}</td><td class="center">${esc(d.barang?.satuan||'-')}</td><td class="center">${serial(d)}</td></tr>`).join('')}</tbody></table>
         <p>Demikian Nota Dinas ini disampaikan untuk dapat dipergunakan sebagaimana mestinya. Atas perhatian dan tindak lanjutnya, diucapkan terima kasih.</p>
