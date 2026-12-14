@@ -967,7 +967,7 @@ async function loadKartuDetail(id){
   const {data:item,error:itemError}=await client.from('barang').select('id,nama_barang,satuan,merk,tipe,sisa,stok_minimum,harga_terakhir,kategori:kategori_id(nama_kategori)').eq('id',id).single();
   if(itemError)throw itemError;
   const [masuk,keluar,opname]=await Promise.all([
-    fetchAllSipbRows('barang_masuk','id,tanggal_masuk,jumlah,harga_satuan,nama_penyerah,nama_penerima,keterangan,nomor_awal,nomor_akhir,nomor_dus',q=>q.eq('barang_id',id).order('tanggal_masuk',{ascending:true}).order('id',{ascending:true})),
+    fetchAllSipbRows('barang_masuk','id,tanggal_masuk,jumlah,harga_satuan,nama_penyerah,nip_penyerah,nama_penerima,keterangan,nomor_awal,nomor_akhir,nomor_dus',q=>q.eq('barang_id',id).order('tanggal_masuk',{ascending:true}).order('id',{ascending:true})),
     fetchAllSipbRows('detail_barang_keluar','id,transaksi_keluar_id,jumlah,nomor_awal,nomor_akhir,nomor_dus,transaksi:transaksi_keluar_id(id,tanggal_keluar,penerima_nama,penerima_jabatan,penerima_nip,tujuan_ruangan,status,jenis_dokumen)',q=>q.eq('barang_id',id).order('id',{ascending:true})),
     fetchAllSipbRows('riwayat_opname','id,tanggal_opname,stok_sistem,stok_fisik,selisih,keterangan,petugas',q=>q.eq('barang_id',id).order('tanggal_opname',{ascending:true}).order('id',{ascending:true}))
   ]);
@@ -993,7 +993,7 @@ async function loadKartuDetail(id){
   });
   const itemKuasi=/kuasi/i.test(item.kategori?.nama_kategori||'');
   const rows=[
-    ...masuk.map(r=>({date:r.tanggal_masuk,type:'MASUK',qtyIn:Number(r.jumlah)||0,qtyOut:0,price:Number(r.harga_satuan)||0,qtyOutValue:0,desc:'Penerimaan dari '+(r.nama_penyerah||'-')+(r.keterangan?' [Keterangan: '+r.keterangan+']':'')+(r.nomor_awal?' [Seri: '+r.nomor_awal+' - '+(r.nomor_akhir||'-')+']':'')+(r.nomor_dus?' [Dus: '+r.nomor_dus+']':''),id:r.id})),
+    ...masuk.map(r=>({date:r.tanggal_masuk,type:'MASUK',qtyIn:Number(r.jumlah)||0,qtyOut:0,price:Number(r.harga_satuan)||0,qtyOutValue:0,desc:'Penerimaan dari '+(r.nama_penyerah||'-')+(r.nip_penyerah?' · NIP '+r.nip_penyerah:'')+(r.keterangan?' [Keterangan: '+r.keterangan+']':'')+(r.nomor_awal?' [Seri: '+r.nomor_awal+' - '+(r.nomor_akhir||'-')+']':'')+(r.nomor_dus?' [Dus: '+r.nomor_dus+']':''),id:r.id})),
     ...keluar.filter(r=>(r.transaksi?.status||'AKTIF')==='AKTIF').map(r=>{const c=byDetail.get(r.id)||{qty:0,value:0};return {date:r.transaksi?.tanggal_keluar,type:'KELUAR',qtyIn:0,qtyOut:Number(r.jumlah)||0,price:c.qty?c.value/c.qty:0,qtyOutValue:c.value,desc:'Distribusi ke '+(r.transaksi?.penerima_nama||'-')+' ('+(r.transaksi?.tujuan_ruangan||'Umum')+')'+(r.nomor_awal?' [Seri: '+r.nomor_awal+(r.nomor_akhir?' - '+r.nomor_akhir:'')+']':'')+(r.nomor_dus?' [Dus '+r.nomor_dus+']':''),id:r.id}}),
     ...opname.map(r=>{const c=byOpname.get(r.id)||{qty:0,value:0};return {date:r.tanggal_opname,type:r.selisih>0?'OPNAME IN':r.selisih<0?'OPNAME OUT':'OPNAME',qtyIn:r.selisih>0?Number(r.selisih):0,qtyOut:r.selisih<0?Math.abs(Number(r.selisih)):0,price:c.qty?c.value/c.qty:0,qtyOutValue:c.value,desc:'Penyesuaian opname: '+(r.keterangan||'-')+' · Petugas '+(r.petugas||'-'),id:r.id}})
   ].filter(r=>r.date).sort((x,y)=>String(x.date).localeCompare(String(y.date))||Number(x.id)-Number(y.id));
@@ -1543,7 +1543,7 @@ async function riwayatPage(){
   });
   const rows=[
     ...(masuk||[]).map(r=>({
-      type:'MASUK',date:r.tanggal_masuk,id:r.id,party:r.nama_penyerah||'-',
+      type:'MASUK',date:r.tanggal_masuk,id:r.id,party:r.nama_penyerah||'-',partyNip:r.nip_penyerah||'',
       target:r.nama_penerima||'-',doc:'Penerimaan',status:'AKTIF',
       items:[{code:r.barang?.kode_barang||'',name:r.barang?.nama_barang||'-',category:r.barang?.kategori?.nama_kategori||'',unit:r.barang?.satuan||'',qty:r.jumlah,
         price:Number(r.harga_satuan)||0,total:(Number(r.jumlah)||0)*(Number(r.harga_satuan)||0),
@@ -1610,7 +1610,7 @@ function showHistoryDetail(k){
   const canCorrectReceipt=profile?.role==='admin'&&r.type==='MASUK'&&!r.items.some(i=>i.serial);
   const box=document.createElement('div');box.className='modal-backdrop';
   box.innerHTML='<div class="modal-card"><div class="modal-head"><div><span class="eyebrow">'+(r.type==='MASUK'?'PENERIMAAN':r.type==='OPNAME'?'STOCK OPNAME':'PENGELUARAN')+'</span><h2>Detail Transaksi #'+r.id+'</h2></div><button class="modal-close" aria-label="Tutup">×</button></div>'+
-    '<div class="detail-grid"><div><small>Tanggal</small><strong>'+fmtDate(r.date)+'</strong></div><div><small>Pihak</small><strong>'+esc(r.party)+'</strong></div><div><small>Tujuan/Penerima</small><strong>'+esc(r.target)+'</strong></div><div><small>Status</small><strong><span class="badge-soft '+(r.status==='AKTIF'?'success':'')+'">'+r.status+'</span></strong></div></div>'+
+    '<div class="detail-grid"><div><small>Tanggal</small><strong>'+fmtDate(r.date)+'</strong></div><div><small>Pihak</small><strong>'+esc(r.party)+'</strong>'+(r.partyNip?'<small>NIP: '+esc(r.partyNip)+'</small>':'')+'</div><div><small>Tujuan/Penerima</small><strong>'+esc(r.target)+'</strong></div><div><small>Status</small><strong><span class="badge-soft '+(r.status==='AKTIF'?'success':'')+'">'+r.status+'</span></strong></div></div>'+
     '<div class="table-wrap"><table><thead><tr><th>Kode</th><th>Barang</th><th>Kategori</th><th>Keterangan</th><th>Satuan</th><th>Jumlah</th><th>Harga Satuan / HPP</th><th>Nilai / HPP</th><th>Nomor Seri / Keterangan</th></tr></thead><tbody>'+
     r.items.map(i=>'<tr><td>'+esc(i.code||'-')+'</td><td><strong>'+esc(i.name)+'</strong></td><td>'+esc(i.category||'-')+'</td><td>'+esc(i.keterangan||'-')+'</td><td>'+esc(i.unit||'-')+'</td><td>'+i.qty+'</td><td>'+(i.price!==null&&i.price!==undefined?rupiah(i.price):'-')+'</td><td>'+(i.total!==null&&i.total!==undefined?rupiah(i.total):'-')+'</td><td>'+esc([i.serial,i.costNote].filter(Boolean).join(' · ')||'-')+'</td></tr>').join('')+
     '</tbody></table></div>'+(canCorrectReceipt?'<div class="form-actions"><button type="button" class="primary" id="detailCorrectReceipt">Koreksi Penerimaan</button></div>':'')+'</div>';
