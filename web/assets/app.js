@@ -2303,9 +2303,11 @@ async function bindOpnameForm(){
   };
 }
 async function bindKeluarForm(){
-  const [items,pegawai]=await Promise.all([
+  const [items,pegawai,fifoLayers,kuasiBatches]=await Promise.all([
     fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),
-    fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true}))
+    fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true})),
+    fetchAllSipbRows('sipb_fifo_layers','barang_id,tanggal_masuk,sisa',q=>q.order('tanggal_masuk',{ascending:true}).order('id',{ascending:true})),
+    fetchAllSipbRows('stok_kuasi','barang_id,tanggal_masuk,sisa_lembar',q=>q.order('tanggal_masuk',{ascending:true}).order('id',{ascending:true}))
   ]);
   $('backKeluar').onclick=()=>renderApp('dashboard');
   $('cancelKeluar').onclick=()=>renderApp('dashboard');
@@ -2327,6 +2329,48 @@ async function bindKeluarForm(){
   if(preferred){$('k_penyerah').value=preferred.nama_pegawai;fillPegawai('k_penyerah','k_penyerah_jabatan','k_penyerah_nip');}
 
   const box=$('keluarItems');
+  const dateLabel=value=>value?String(value).split('-').reverse().join('/'):'-';
+  const availabilityFor=(item,date)=>{
+    const isKuasi=String(item?.kategori?.nama_kategori||'').toLowerCase().includes('kuasi');
+    const source=isKuasi?kuasiBatches:fifoLayers;
+    const itemRows=(source||[]).filter(r=>Number(r.barang_id)===Number(item?.id));
+    const eligible=itemRows.filter(r=>String(r.tanggal_masuk||'')<=date);
+    const qtyField=isKuasi?'sisa_lembar':'sisa';
+    const available=eligible.reduce((sum,r)=>sum+Math.max(0,Number(r[qtyField])||0),0);
+    const dates=itemRows.map(r=>String(r.tanggal_masuk||'')).filter(Boolean).sort();
+    return {available,firstDate:dates[0]||null,isKuasi};
+  };
+  const updateSelectedAvailability=row=>{
+    const select=row.querySelector('.ki-barang');
+    const info=row.querySelector('.ki-selected-info');
+    const hint=row.querySelector('.kuasi-hint');
+    if(!select?.value)return;
+    const item=items.find(x=>Number(x.id)===Number(select.value));
+    const opt=select.selectedOptions[0];
+    if(!item||!opt)return;
+    const date=dmyDateToISO($('k_tanggal').value);
+    const base='<strong>'+esc(opt.dataset.kode||'Tanpa kode')+'</strong><span>'+esc(item.nama_barang||opt.dataset.nama||'')+'</span>'+
+      (item.keterangan?'<small>'+esc(item.keterangan)+'</small>':'')+
+      '<em>Stok saat ini: '+esc(opt.dataset.stock||'0')+' '+esc(opt.dataset.unit||'')+'</em>';
+    if(!date){
+      info.innerHTML=base+'<small>Pilih tanggal keluar untuk melihat ketersediaan tanggal tersebut.</small>';
+      if(hint){hint.textContent='';hint.className='kuasi-hint'}
+      return;
+    }
+    const availability=availabilityFor(item,date);
+    const notYet=availability.firstDate&&date<availability.firstDate;
+    info.innerHTML=base+'<em class="'+(availability.available<1?'warning':'')+'">Tersedia pada '+dateLabel(date)+': '+availability.available+' '+esc(item.satuan||'')+'</em>'+
+      (notYet?'<small class="field-hint">Penerimaan pertama: '+dateLabel(availability.firstDate)+'. Barang belum tersedia pada tanggal ini.</small>':'');
+    if(hint){
+      hint.textContent=availability.isKuasi?'Batch Kuasi tersedia pada '+dateLabel(date)+': '+availability.available+' lembar':'';
+      hint.className='kuasi-hint'+(availability.isKuasi&&availability.available<1?' warning':'');
+    }
+  };
+  const refreshSelectedAvailability=()=>{
+    box.querySelectorAll('.transaction-row').forEach(updateSelectedAvailability);
+  };
+  $('k_tanggal').addEventListener('change',refreshSelectedAvailability);
+  $('k_tanggal').addEventListener('blur',refreshSelectedAvailability);
   const syncRemoveButtons=()=>{
     const rows=box.querySelectorAll('.transaction-row');
     const allowRemove=rows.length>1;
@@ -2379,18 +2423,10 @@ async function bindKeluarForm(){
     const opt=[...select.options].find(o=>o.value===String(value));
     if(!opt)return;
     select.value=String(value);
-    const name=opt.textContent.replace(/\s+— stok.*$/,'').replace(/\s+— FIFO Kuasi$/,'');
     search.value='';
-    info.innerHTML='<strong>'+esc(opt.dataset.kode||'Tanpa kode')+'</strong><span>'+esc(name)+'</span>'+(opt.dataset.keterangan?'<small>'+esc(opt.dataset.keterangan)+'</small>':'')+'<em>Stok '+esc(opt.dataset.stock||'0')+' '+esc(opt.dataset.unit||'')+'</em>';
+    info.innerHTML='<span class="muted">Memeriksa ketersediaan berdasarkan tanggal...</span>';
     results.classList.remove('open');
-    const hint=row.querySelector('.kuasi-hint');
-    if(opt.dataset.kuasi==='kuasi'){
-      fetchAllSipbRows('stok_kuasi','sisa_lembar',q=>q.eq('barang_id',value).gt('sisa_lembar',0).order('id',{ascending:true})).then(rows=>{
-        const total=rows.reduce((sum,r)=>sum+Number(r.sisa_lembar||0),0);
-        hint.textContent='FIFO: '+total+' lembar pada batch aktif';
-        hint.className='kuasi-hint'+(total<1?' warning':'');
-      });
-    }else{hint.textContent='';hint.className='kuasi-hint'}
+    updateSelectedAvailability(row);
   };
   const wireRows=()=>{
     box.querySelectorAll('.transaction-row').forEach(row=>{
@@ -2433,7 +2469,19 @@ async function bindKeluarForm(){
     },{}));
     rows.splice(0,rows.length,...mergedRows);
     const totals={};rows.forEach(x=>{totals[x.barang_id]=(totals[x.barang_id]||0)+x.jumlah});
-    for(const id in totals){const item=items.find(x=>x.id==id);if(!item||totals[id]>Number(item.sisa||0))return toast('Stok '+(item?item.nama_barang:id)+' tidak mencukupi.','error')}
+    for(const id in totals){
+      const item=items.find(x=>Number(x.id)===Number(id));
+      if(!item)return toast('Data barang tidak ditemukan.','error');
+      const availability=availabilityFor(item,tanggal);
+      if(totals[id]>availability.available){
+        const first=availability.firstDate;
+        if(first&&tanggal<first){
+          return toast('Pengeluaran ditolak: '+item.nama_barang+' belum tersedia pada '+dateLabel(tanggal)+'. Penerimaan pertama tercatat '+dateLabel(first)+'.','error');
+        }
+        return toast('Stok '+item.nama_barang+' yang tersedia pada '+dateLabel(tanggal)+' hanya '+availability.available+' '+(item.satuan||'')+'. Diminta '+totals[id]+'.','error');
+      }
+      if(totals[id]>Number(item.sisa||0))return toast('Stok '+item.nama_barang+' saat ini tidak mencukupi.','error');
+    }
     const btn=$('saveKeluar');btn.disabled=true;btn.textContent='Memproses transaksi...';
     try{
       const result=await client.rpc('record_barang_keluar',{
