@@ -235,6 +235,19 @@
     };
   }
 
+  async function getPenyerahIdentity(name) {
+    const normalize = value => String(value || '').normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .toLocaleLowerCase('id-ID')
+      .replace(/[^a-z0-9]/g, '');
+    const key = normalize(name);
+    if (!key) return null;
+    const q = await printClient.from('pegawai').select('nama_pegawai,nip,jabatan');
+    if (q.error) return null;
+    const matches = (q.data || []).filter(row => normalize(row.nama_pegawai) === key);
+    return matches.length === 1 ? matches[0] : null;
+  }
+
   async function getKepala() {
     const q=await printClient.from('pegawai').select('nama_pegawai,nip,jabatan,status_pegawai')
       .ilike('jabatan','%Kepala UPTD%').limit(1);
@@ -326,7 +339,8 @@
       const kuasi=details.filter(d=>String(d.barang?.kategori?.nama_kategori||'').toLowerCase().includes('kuasi'));
       const no=String(id).padStart(3,'0');
       const from=String(head.penyerah_nama||head.penyerah||head.nama_penyerah||head.penyerah_barang||'').trim()||'-', receiver=String(head.penerima_nama||head.penerima||'').trim()||'-';
-      const senderNip=String(head.penyerah_nip||head.nip_penyerah||'').trim()||'-';
+      const senderIdentity=await getPenyerahIdentity(from);
+      const senderNip=String(head.penyerah_nip||head.nip_penyerah||senderIdentity?.nip||'').trim()||'-';
       const receiverNip=String(head.penerima_nip||head.nip_penerima||'').trim()||'-';
       const fromRoom=head.tujuan_ruangan||'Umum';
       const receiverJob=head.penerima_jabatan||'Penerima Barang';
@@ -383,7 +397,7 @@
             <td>Yang Menerima,</td><td>Yang Menyerahkan,</td>
           </tr><tr><td class="space-sm"></td><td class="space-sm"></td></tr>
           <tr><td><span class="name">${esc(receiver.toUpperCase())}</span><br>NIP. ${esc(head.penerima_nip||'-')}</td>
-          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(head.penyerah_nip||'-')}</td></tr></table></div>
+          <td><span class="name">${esc(from.toUpperCase())}</span><br>NIP. ${esc(senderNip)}</td></tr></table></div>
         </div>
       </section>`:'';
 
@@ -434,7 +448,7 @@
           '<td>Mengetahui,<br>'+esc(kepala?.jabatan||'Kepala UPTD PPD Malingping')+'</td></tr>'+
           '<tr><td class="sign-space"></td><td class="sign-space"></td><td class="sign-space"></td></tr>'+
           '<tr><td><span class="name">'+esc(receiver.toUpperCase())+'</span><br>NIP. '+esc(head.penerima_nip||'-')+'</td>'+
-          '<td><span class="name">'+esc(from.toUpperCase())+'</span><br>NIP. '+esc(head.penyerah_nip||'-')+'</td>'+
+          '<td><span class="name">'+esc(from.toUpperCase())+'</span><br>NIP. '+esc(senderNip)+'</td>'+
           '<td><span class="name">'+esc((kepala?.nama_pegawai||'-').toUpperCase())+'</span><br>NIP. '+esc(kepala?.nip||'-')+'</td>'+
           '</tr></table></div><p class="small" style="margin-top:3px">Rangkap 3 (tiga).</p></div></div></section>';
       openPrint('Dokumen Barang Keluar #'+id,nota+bastRegular+bastKuasi+bend29,'portrait',printWindow);
