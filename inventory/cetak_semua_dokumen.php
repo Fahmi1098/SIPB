@@ -154,6 +154,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
         .garis-nota { border-bottom: 1.5px solid black; width: 100%; margin-bottom: 20px; margin-top: 10px; }
         
         .judul-dokumen { text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 20px; text-decoration: underline; }
+        .judul-kuasi { text-align: center; font-weight: bold; font-size: 14pt; line-height: 1.25; margin-bottom: 24px; text-decoration: none; }
         
         table.tabel-barang { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
         table.tabel-barang th, .tabel-barang td { border: 1px solid black; padding: 6px; text-align: center; font-size: 10pt;}
@@ -372,26 +373,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
     <?php if (count($details_kuasi) > 0): ?>
     <div class="dokumen-card">
         <div class="kertas-potrait">
-            <table class="kop-surat">
-                <tr>
-                    <td style="width: 15%; text-align: center; vertical-align: middle;">
-                        <img src="logo_banten.png" style="width: 90px; height: auto;" alt="Logo Banten">
-                    </td>
-                    <td style="width: 70%;" class="kop-teks">
-                        <h4>PEMERINTAH PROVINSI BANTEN</h4>
-                        <h3>BADAN PENDAPATAN DAERAH</h3>
-                        <h2>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</h2>
-                        <p class="kop-alamat">
-                            Jl. Baru Simpang - Beyeh Kec. Malingping<br>
-                            Email samsat.malingping.official@gmail.com Kode Pos. 42391
-                        </p>
-                    </td>
-                    <td style="width: 15%;"></td>
-                </tr>
-            </table>
-            <div class="garis-kop"></div>
-
-            <div class="judul-dokumen" style="margin-bottom: 10px;">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
+            <div class="judul-kuasi">BERITA ACARA SERAH TERIMA BARANG<br>UPTD PPD MALINGPING</div>
             
             <p style="text-align: justify; line-height: 1.5;">
                 Pada Hari <strong><?= $nama_hari ?></strong> Tanggal <strong><?= $tgl_huruf ?></strong> Bulan <strong><?= $nama_bulan[$bulan_angka] ?></strong> Tahun <strong><?= $tahun_huruf ?></strong>,<br>
@@ -445,9 +427,7 @@ $nomor_nota = "000.2.3.1/" . $id_str . "/UPTD.PPD.MLP/" . $tahun;
                 </tr>
                 <tr>
                     <td style="vertical-align: bottom;">
-                        <span class="ttd-nama"><?= strtoupper(htmlspecialchars($header['penyerah_nama'])); ?></span><br>
-                        <?= $label_nip_penyerah ?> <?= htmlspecialchars($header['penyerah_nip'] ?: '-'); ?>
-                    </td>
+                            <span class="ttd-nama">....................................................</span></td>
                     <td style="vertical-align: bottom;">
                         <span class="ttd-nama"><?= strtoupper(htmlspecialchars($header['penerima_nama'])); ?></span><br>
                         <?= $label_nip_penerima ?> <?= htmlspecialchars($header['penerima_nip'] ?: '-'); ?>
