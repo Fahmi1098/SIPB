@@ -155,7 +155,7 @@
         .bast-kuasi-sheet{font-family:'Times New Roman',serif;font-size:11pt;padding:12mm 16mm 14mm;min-height:297mm;color:#000}
         .bast-kuasi-sheet .kop{margin-bottom:18px}
         .kuasi-heading{text-align:center;font-weight:bold;font-size:12pt;line-height:1.3;margin:0 0 22px}
-        .kuasi-opening{line-height:1.35;margin:0 7px 38px;text-align:left}
+        .kuasi-opening{line-height:1.35;margin:0 7px 38px;text-align:justify;text-justify:inter-word}
         .kuasi-data{width:100%;border-collapse:collapse;margin:0 0 26px;font-size:10pt}
         .kuasi-data th,.kuasi-data td{border:1px solid #000;padding:2px 4px;line-height:1.15}
         .kuasi-data th{text-align:center;font-weight:bold}
@@ -325,7 +325,9 @@
       const regular=details.filter(d=>!String(d.barang?.kategori?.nama_kategori||'').toLowerCase().includes('kuasi'));
       const kuasi=details.filter(d=>String(d.barang?.kategori?.nama_kategori||'').toLowerCase().includes('kuasi'));
       const no=String(id).padStart(3,'0');
-      const from=head.penyerah_nama||'-', receiver=head.penerima_nama||'-';
+      const from=String(head.penyerah_nama||head.penyerah||head.nama_penyerah||head.penyerah_barang||'').trim()||'-', receiver=String(head.penerima_nama||head.penerima||'').trim()||'-';
+      const senderNip=String(head.penyerah_nip||head.nip_penyerah||'').trim()||'-';
+      const receiverNip=String(head.penerima_nip||head.nip_penerima||'').trim()||'-';
       const fromRoom=head.tujuan_ruangan||'Umum';
       const receiverJob=head.penerima_jabatan||'Penerima Barang';
       const statusMark=active?'':'<p><span class="status">DIBATALKAN</span></p>';
@@ -403,7 +405,7 @@
         </ol></div>
         <table class="kuasi-sign"><tr><td>Yang Menyerahkan<br>Pengurus Barang Pembantu</td><td>Yang Menerima<br>Koordinator Pelayanan</td></tr>
           <tr><td class="kuasi-sign-space"></td><td class="kuasi-sign-space"></td></tr>
-          <tr><td><u>${esc(from.toUpperCase())}</u><br>NIP : ${esc(head.penyerah_nip||'-')}</td><td><u>${esc(receiver.toUpperCase())}</u><br>NIP : ${esc(head.penerima_nip||'-')}</td></tr></table>
+          <tr><td><u>${esc(from.toUpperCase())}</u><br>NIP : ${esc(senderNip)}</td><td><u>${esc(receiver.toUpperCase())}</u><br>NIP : ${esc(receiverNip)}</td></tr></table>
       </section>`:'';
 
 
