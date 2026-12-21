@@ -1549,7 +1549,7 @@ async function riwayatPage(){
         price:Number(r.harga_satuan)||0,total:(Number(r.jumlah)||0)*(Number(r.harga_satuan)||0),
         keterangan:[r.barang?.keterangan,r.keterangan].filter(Boolean).join(' · '),serial:r.nomor_awal&&r.nomor_akhir?r.nomor_awal+' → '+r.nomor_akhir:''}]
     })),
-    ...(keluar||[]).map(r=>({
+    ...(keluar||[]).filter(r=>(r.status||'AKTIF')==='AKTIF').map(r=>({
       type:'KELUAR',date:r.tanggal_keluar,id:r.id,party:r.penerima_nama||'-',
       target:r.tujuan_ruangan||'-',doc:r.jenis_dokumen||'Nota Dinas',status:r.status||'AKTIF',
       items:(r.detail_barang_keluar||[]).map(d=>{
@@ -1573,7 +1573,7 @@ async function riwayatPage(){
   ].sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.id)-Number(a.id));
   window.__sipbHistory=Object.fromEntries(rows.map(r=>[r.type+'_'+r.id,r]));
   const historyCategories=[...new Set(rows.flatMap(r=>r.items.map(i=>i.category).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'id'));
-  const historyCounts={total:rows.length,masuk:rows.filter(r=>r.type==='MASUK').length,keluar:rows.filter(r=>r.type==='KELUAR'&&r.status==='AKTIF').length,opname:rows.filter(r=>r.type==='OPNAME').length,canceled:rows.filter(r=>r.type==='KELUAR'&&r.status==='DIBATALKAN').length};
+  const historyCounts={total:rows.length,masuk:rows.filter(r=>r.type==='MASUK').length,keluar:rows.filter(r=>r.type==='KELUAR').length,opname:rows.filter(r=>r.type==='OPNAME').length};
 
   const tableRows=rows.map(r=>{
     const canCorrect=profile?.role==='admin'&&(r.type==='OPNAME'||(r.status==='AKTIF'&&(r.type==='KELUAR'||(r.type==='MASUK'&&!r.items.some(i=>i.serial)))));
@@ -1596,10 +1596,10 @@ async function riwayatPage(){
   }).join('');
 
   return '<section class="card page-card history-page"><div class="section-head"><div><span class="eyebrow">RIWAYAT PERSEDIAAN</span><h2>Riwayat Transaksi</h2><p>Riwayat penerimaan, pengeluaran, dan Stock Opname.</p></div><div class="kartu-head-actions">'+(profile?.role==='admin'?'<button class="btn-sm danger" id="cancelAllOutgoing">Batalkan Semua Barang Keluar Aktif</button>':'')+'<button class="ghost" id="importPengeluaran">⇧ Import Pengeluaran</button><button class="ghost" id="exportPengeluaranCsv">↓ Export CSV</button><button class="ghost" id="exportPengeluaranExcel">↓ Export Excel</button></div></div>'+
-    '<div class="history-summary-grid"><div class="history-summary-card"><small>Total Transaksi</small><strong>'+historyCounts.total.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Masuk</small><strong>'+historyCounts.masuk.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Keluar Aktif</small><strong>'+historyCounts.keluar.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Stock Opname</small><strong>'+historyCounts.opname.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Transaksi Dibatalkan</small><strong>'+historyCounts.canceled.toLocaleString('id-ID')+'</strong></div></div>'+
+    '<div class="history-summary-grid"><div class="history-summary-card"><small>Total Transaksi</small><strong>'+historyCounts.total.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Masuk</small><strong>'+historyCounts.masuk.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Keluar Aktif</small><strong>'+historyCounts.keluar.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Stock Opname</small><strong>'+historyCounts.opname.toLocaleString('id-ID')+'</strong></div></div>'+
     '<div class="filter-bar history-filter-bar"><div class="search-box">⌕<input id="historySearch" type="search" placeholder="Cari nomor, kode, nama barang, pihak, tujuan, atau dokumen..."></div>'+
     '<select id="historyType"><option value="">Semua transaksi</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select>'+
-    '<select id="historyStatus"><option value="">Semua status</option><option value="AKTIF">Aktif</option><option value="DIBATALKAN">Dibatalkan</option><option value="DICATAT">Dicatat</option></select>'+
+    '<select id="historyStatus"><option value="">Semua status</option><option value="AKTIF">Aktif</option><option value="DICATAT">Dicatat</option></select>'+
     '<select id="historyCategory"><option value="">Semua kategori</option>'+historyCategories.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>').join('')+'</select>'+
     '<label class="table-sort-control"><span>Dari</span><input id="historyFrom" type="date"></label><label class="table-sort-control"><span>Sampai</span><input id="historyTo" type="date"></label><button type="button" class="ghost btn-sm" id="historyResetFilters">Reset Filter</button><span class="result-count" id="historyResultCount">'+rows.length+' transaksi</span></div><div id="historyRangeWarning" class="alert-box warning" style="display:none"></div>'+
     '<div class="table-wrap"><table id="historyTable"><thead><tr><th>Jenis</th><th>Tanggal</th><th>No.</th><th>Pihak</th><th>Tujuan/Penerima</th><th>Dokumen</th><th>Item</th><th>Status</th><th>Aksi</th></tr></thead>'+
