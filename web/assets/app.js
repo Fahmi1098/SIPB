@@ -1595,7 +1595,7 @@ async function riwayatPage(){
       correctionAction+cancelAction+printAction+'</div></td></tr>';
   }).join('');
 
-  return '<section class="card page-card history-page"><div class="section-head"><div><span class="eyebrow">RIWAYAT PERSEDIAAN</span><h2>Riwayat Transaksi</h2><p>Riwayat penerimaan, pengeluaran, dan Stock Opname.</p></div><div class="kartu-head-actions"><button class="ghost" id="importPengeluaran">⇧ Import Pengeluaran</button><button class="ghost" id="exportPengeluaranCsv">↓ Export CSV</button><button class="ghost" id="exportPengeluaranExcel">↓ Export Excel</button></div></div>'+
+  return '<section class="card page-card history-page"><div class="section-head"><div><span class="eyebrow">RIWAYAT PERSEDIAAN</span><h2>Riwayat Transaksi</h2><p>Riwayat penerimaan, pengeluaran, dan Stock Opname.</p></div><div class="kartu-head-actions">'+(profile?.role==='admin'?'<button class="btn-sm danger" id="cancelAllOutgoing">Batalkan Semua Barang Keluar Aktif</button>':'')+'<button class="ghost" id="importPengeluaran">⇧ Import Pengeluaran</button><button class="ghost" id="exportPengeluaranCsv">↓ Export CSV</button><button class="ghost" id="exportPengeluaranExcel">↓ Export Excel</button></div></div>'+
     '<div class="history-summary-grid"><div class="history-summary-card"><small>Total Transaksi</small><strong>'+historyCounts.total.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Masuk</small><strong>'+historyCounts.masuk.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Barang Keluar Aktif</small><strong>'+historyCounts.keluar.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Stock Opname</small><strong>'+historyCounts.opname.toLocaleString('id-ID')+'</strong></div><div class="history-summary-card"><small>Transaksi Dibatalkan</small><strong>'+historyCounts.canceled.toLocaleString('id-ID')+'</strong></div></div>'+
     '<div class="filter-bar history-filter-bar"><div class="search-box">⌕<input id="historySearch" type="search" placeholder="Cari nomor, kode, nama barang, pihak, tujuan, atau dokumen..."></div>'+
     '<select id="historyType"><option value="">Semua transaksi</option><option value="MASUK">Barang Masuk</option><option value="KELUAR">Barang Keluar</option><option value="OPNAME">Stock Opname</option></select>'+
@@ -2084,6 +2084,20 @@ function bind(page){
         renderApp('riwayat');
       }catch(err){btn.disabled=false;btn.textContent='Batalkan';fail(err)}
     });
+    const cancelAll=$('cancelAllOutgoing');
+    if(cancelAll)cancelAll.onclick=async()=>{
+      const reason=await sipbPrompt('Alasan pembatalan massal seluruh transaksi Barang Keluar:', 'Pembatalan massal atas permintaan administrator');
+      if(!reason||reason.trim().length<8)return toast('Alasan pembatalan wajib diisi minimal 8 karakter.','error');
+      if(!(await sipbConfirm('PERINGATAN: Batalkan SELURUH transaksi Barang Keluar yang masih aktif? Semua barang akan dikembalikan ke stok melalui FIFO, nomor seri Kuasi dipulihkan, dan riwayat tetap tersimpan. Tindakan ini akan memengaruhi seluruh dokumen aktif.')))return;
+      cancelAll.disabled=true;cancelAll.textContent='Memproses...';
+      try{
+        const {data,error}=await client.rpc('cancel_all_barang_keluar_audited',{p_alasan:reason.trim()});
+        if(error)throw error;
+        const n=Number(data?.transactions_cancelled||0);
+        toast(n+' transaksi dibatalkan; '+Number(data?.units_restored||0).toLocaleString('id-ID')+' unit dikembalikan ke stok. Audit tercatat.');
+        renderApp('riwayat');
+      }catch(err){cancelAll.disabled=false;cancelAll.textContent='Batalkan Semua Barang Keluar Aktif';fail(err)}
+    };
   }
   if(page==='barang'){
     const importPersediaan=$('importPersediaan');
