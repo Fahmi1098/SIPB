@@ -46,6 +46,7 @@ const dmyDateToISO=value=>{
   if(day<1||day>maxDay)return '';
   return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 };
+const dateInputToISO=value=>{const raw=String(value??'').trim();return /^\\d{4}-\\d{2}-\\d{2}$/.test(raw)?raw:dmyDateToISO(raw)};
 function bindDMYDateInput(input){
   if(!input||input.dataset.dmyBound==='1')return;
   input.dataset.dmyBound='1';
@@ -838,12 +839,12 @@ async function barangMasukForm(){
   <label>Tipe <input id="m_tipe" value="-"></label><label>Merk <input id="m_merk" value="-"></label><label>Satuan <input id="m_satuan" placeholder="BUAH / PCS / KOTAK"></label>
   <label>Jumlah Masuk <input id="m_jumlah" type="text" inputmode="numeric" autocomplete="off" data-number-format="integer" min="1" value="1"></label><label>Harga Satuan <input id="m_harga" type="text" inputmode="numeric" autocomplete="off" data-number-format="integer" min="0" value="0"></label>
   <label>Sumber Dana <select id="m_sumber"><option>APBD</option><option>APBN</option><option>Lainnya</option></select></label>
-  <label>Tanggal Masuk <input id="m_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="${isoDateToDMY(localDate())}" required><small class="field-hint">Format tanggal: DD/MM/YYYY</small></label>
+  <label>Tanggal Masuk <input id="m_tanggal" type="date" value="${localDate()}" required><small class="field-hint">Format tanggal: DD/MM/YYYY</small></label>
   <label>Nama Penyerah <input id="m_penyerah" required placeholder="Pihak ke Tiga"></label><label>Nama Penerima <input id="m_penerima" value="${esc(profile?.nama_lengkap||'')}"></label>
   <label class="field-wide">Keterangan / Spesifikasi <textarea id="m_keterangan" rows="3" maxlength="500" placeholder="Contoh: ukuran, warna, model, jenis, bahan, atau keterangan lain untuk membedakan nama barang yang sama"></textarea><small class="field-hint">Keterangan ini melekat pada transaksi Barang Masuk, bukan Data Barang.</small></label>
   </div><div id="masukKuasi" class="kuasi-box" style="display:none"><strong>📑 Batch Kuasi</strong><span>Isi rentang nomor seri yang diterima. Jumlah harus sama dengan rentang.</span><div class="form-grid"><label>No. Dus <input id="m_dus" placeholder="Contoh: 411"></label><label>No. Seri Awal <input id="m_awal" placeholder="A-001"></label><label>No. Seri Akhir <input id="m_akhir" placeholder="A-100"></label></div></div><div class="form-actions"><button class="primary" id="saveMasuk">Rekam & Tambah Stok</button><button class="ghost" id="cancelMasuk">Batal</button></div></section>`;
 }
-async function barangKeluarForm(){const [items,pegawai]=await Promise.all([fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true}))]);return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">DISTRIBUSI</span><h2>Rekam Barang Keluar</h2><p>Stok akan dikurangi setelah seluruh item lolos validasi.</p></div><button class="ghost" id="backKeluar">← Kembali</button></div><div class="form-grid"><label>Tanggal Keluar <input id="k_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="${isoDateToDMY(localDate())}" required><small class="field-hint">Format tanggal: DD/MM/YYYY</small></label><label>Penyerah (Gudang) <select id="k_penyerah"><option value="">- Pilih penyerah -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penyerah <input id="k_penyerah_jabatan" readonly></label><label>NIP Penyerah <input id="k_penyerah_nip" readonly></label><label>Penerima (Pemohon) <select id="k_penerima"><option value="">- Pilih pegawai -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penerima <input id="k_jabatan" readonly></label><label>NIP Penerima <input id="k_nip" readonly></label><label>Tujuan / Ruangan <input id="k_tujuan" placeholder="Otomatis dari Unit Kerja/Ruangan Penerima; dapat diedit" required></label></div><div class="section-head compact"><div><h3>Daftar Barang</h3><p>Tambahkan satu atau beberapa item.</p></div><button class="ghost" id="addItemKeluar">＋ Tambah Item</button></div><div id="keluarItems"></div><div class="form-actions"><button class="primary" id="saveKeluar">Rekam Transaksi & Kurangi Stok</button><button class="ghost" id="cancelKeluar">Batal</button></div></section>`}
+async function barangKeluarForm(){const [items,pegawai]=await Promise.all([fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true}))]);return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">DISTRIBUSI</span><h2>Rekam Barang Keluar</h2><p>Stok akan dikurangi setelah seluruh item lolos validasi.</p></div><button class="ghost" id="backKeluar">← Kembali</button></div><div class="form-grid"><label>Tanggal Keluar <input id="k_tanggal" type="date" value="${localDate()}" required><small class="field-hint">Format tanggal: DD/MM/YYYY</small></label><label>Penyerah (Gudang) <select id="k_penyerah"><option value="">- Pilih penyerah -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penyerah <input id="k_penyerah_jabatan" readonly></label><label>NIP Penyerah <input id="k_penyerah_nip" readonly></label><label>Penerima (Pemohon) <select id="k_penerima"><option value="">- Pilih pegawai -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penerima <input id="k_jabatan" readonly></label><label>NIP Penerima <input id="k_nip" readonly></label><label>Tujuan / Ruangan <input id="k_tujuan" placeholder="Otomatis dari Unit Kerja/Ruangan Penerima; dapat diedit" required></label></div><div class="section-head compact"><div><h3>Daftar Barang</h3><p>Tambahkan satu atau beberapa item.</p></div><button class="ghost" id="addItemKeluar">＋ Tambah Item</button></div><div id="keluarItems"></div><div class="form-actions"><button class="primary" id="saveKeluar">Rekam Transaksi & Kurangi Stok</button><button class="ghost" id="cancelKeluar">Batal</button></div></section>`}
 
 function keluarItemRow(items){
   const id='ki_'+Math.random().toString(36).slice(2,9);
@@ -2353,7 +2354,6 @@ async function bindKeluarForm(){
   ]);
   $('backKeluar').onclick=()=>renderApp('dashboard');
   $('cancelKeluar').onclick=()=>renderApp('dashboard');
-  bindDMYDateInput($('k_tanggal'));
 
   const fillPegawai=(selectId,jabatanId,nipId,tujuanId=null)=>{
     const select=$(selectId), jabatan=$(jabatanId), nip=$(nipId), tujuan=tujuanId?$(tujuanId):null;
@@ -2435,7 +2435,7 @@ async function bindKeluarForm(){
     const item=items.find(x=>Number(x.id)===Number(select.value));
     const opt=select.selectedOptions[0];
     if(!item||!opt)return;
-    const date=dmyDateToISO($('k_tanggal').value);
+    const date=dateInputToISO($('k_tanggal').value);
     const base='<strong>'+esc(opt.dataset.kode||'Tanpa kode')+'</strong><span>'+esc(item.nama_barang||opt.dataset.nama||'')+'</span>'+
       (item.keterangan?'<small>'+esc(item.keterangan)+'</small>':'')+
       '<em>Stok saat ini: '+esc(opt.dataset.stock||'0')+' '+esc(opt.dataset.unit||'')+'</em>';
@@ -2509,7 +2509,7 @@ async function bindKeluarForm(){
       if(!item||availabilityFor(item,date).available<=0)return false;
       const hay=[o.textContent,o.dataset.kode,o.dataset.nama,o.dataset.keterangan].join(' ');
       return matchesSearch(hay,q);
-    }).sort((a,b)=>score(a)-score(b)||idCollator.compare(a.dataset.nama||a.textContent,b.dataset.nama||b.textContent)||idCollator.compare(a.dataset.kode||'',b.dataset.kode||'')||Number(a.value)-Number(b.value)).slice(0,30):[];
+    }).sort((a,b)=>score(a)-score(b)||idCollator.compare(a.dataset.nama||a.textContent,b.dataset.nama||b.textContent)||idCollator.compare(a.dataset.kode||'',b.dataset.kode||'')||Number(a.value)-Number(b.value)):[];
     results.innerHTML=!date?'<div class="ki-no-result">Pilih tanggal keluar terlebih dahulu.</div>':matches.length?matches.map(o=>'<button type="button" class="ki-result" data-value="'+esc(o.value)+'">'+
       '<strong>'+esc(o.dataset.kode||'Tanpa kode')+'</strong>'+
       '<span>'+esc(o.textContent.replace(/^.*?— /,'').replace(/ — stok.*$/,''))+'</span>'+
@@ -2604,7 +2604,6 @@ async function bindKeluarForm(){
 }
 async function bindMasukForm(){
   const existingGoods=await fetchAllSipbRows('barang','id,kode_barang,nama_barang');
-  bindDMYDateInput($('m_tanggal'));
   $('backMasuk').onclick=()=>renderApp('dashboard');
   $('cancelMasuk').onclick=()=>renderApp('dashboard');
   const toggle=()=>{
@@ -2654,7 +2653,7 @@ async function bindMasukForm(){
     if(harga<0||Number.isNaN(harga))return toast('Harga tidak valid.','error');
     const kodeInput=$('m_kode').value.trim();
     const keterangan=$('m_keterangan').value.trim();
-    const tanggal=dmyDateToISO($('m_tanggal').value);
+    const tanggal=dateInputToISO($('m_tanggal').value);
     if(!existing&&!nama)return toast('Pilih barang atau isi nama barang baru.','error');
     if(!existing&&!Number($('m_kat').value))return toast('Kategori barang baru wajib dipilih.','error');
     if(!existing&&!kodeInput)return toast('Kode Barang wajib diisi untuk barang baru.','error');
