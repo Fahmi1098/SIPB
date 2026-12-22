@@ -6394,3 +6394,9 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
   #laporanSatuanTable th,#laporanSatuanTable td{font-size:8pt!important;padding:4px!important}
   #laporanPosisiTable tfoot th{background:#e9eef3!important;border-top:2px solid #111!important;color:#111!important}
 }
+
+/* Input tanggal DD/MM/YYYY dengan pemilih kalender native */
+.date-entry{display:flex;align-items:center;gap:6px;width:100%;position:relative}
+.date-entry>input[type="text"]{flex:1;min-width:0}
+.date-picker-trigger{flex:0 0 42px;min-height:40px;padding:0;font-size:20px;line-height:1}
+.native-date-picker{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;right:42px;bottom:0}
