@@ -46,7 +46,7 @@ const dmyDateToISO=value=>{
   if(day<1||day>maxDay)return '';
   return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 };
-const dateInputToISO=value=>{const raw=String(value??'').trim();return /^\\d{4}-\\d{2}-\\d{2}$/.test(raw)?raw:dmyDateToISO(raw)};
+const dateInputToISO=value=>{const raw=String(value??'').trim();return /^\d{4}-\d{2}-\d{2}$/.test(raw)?raw:dmyDateToISO(raw)};
 function bindDMYDateInput(input){
   if(!input||input.dataset.dmyBound==='1')return;
   input.dataset.dmyBound='1';
@@ -2489,7 +2489,7 @@ async function bindKeluarForm(){
     const select=row.querySelector('.ki-barang'), search=row.querySelector('.ki-search'), results=row.querySelector('.ki-results'), info=row.querySelector('.ki-selected-info');
     if(!select||!search||!results)return;
     const q=String(query||'').trim();
-    const date=dmyDateToISO($('k_tanggal').value);
+    const date=dateInputToISO($('k_tanggal').value);
     const normalizedQuery=normalizeSearchText(q);
     const score=o=>{
       if(!normalizedQuery)return 0;
@@ -2550,7 +2550,7 @@ async function bindKeluarForm(){
   add();
   $('addItemKeluar').onclick=add;
   $('saveKeluar').onclick=async()=>{
-    const tanggal=dmyDateToISO($('k_tanggal').value);
+    const tanggal=dateInputToISO($('k_tanggal').value);
     if(!tanggal)return toast('Tanggal Keluar wajib diisi dengan tanggal yang valid dalam format DD/MM/YYYY.','error');
     const penyerah=$('k_penyerah').value.trim(),penerima=$('k_penerima').value.trim(),tujuan=$('k_tujuan').value.trim();
     if(!penyerah)return toast('Pilih penyerah barang.','error');
