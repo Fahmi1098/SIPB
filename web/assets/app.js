@@ -1318,10 +1318,10 @@ async function laporanPage(){
     return Math.max(0,(Number(layer.jumlah_masuk)||0)-used);
   };
   const isActiveAtEnd=(tx,end)=>{
-    if(!tx||!tx.tanggal_keluar||tx.tanggal_keluar>end)return false;
-    if(tx.status==='DIBATALKAN'&&!tx.dibatalkan_pada)return false;
-    const reversed=String(tx.dibatalkan_pada||'').slice(0,10);
-    return !reversed||reversed>end;
+    // Laporan historis memakai status transaksi terkini:
+    // transaksi yang sudah dibatalkan tidak lagi mengurangi saldo pada tanggal mana pun.
+    return !!tx&&!!tx.tanggal_keluar&&tx.tanggal_keluar<=end&&
+      String(tx.status||'AKTIF').toUpperCase()==='AKTIF';
   };
   const categories=[...new Map((barang||[]).map(b=>[String(b.kategori_id??''),b.kategori?.nama_kategori||'Tanpa Kategori'])).entries()].sort((a,b)=>idCollator.compare(a[1],b[1]));
   const today=localDate();
