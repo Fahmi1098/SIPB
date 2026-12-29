@@ -1340,6 +1340,161 @@ function applyLaporanFilter(){
 }
 
 
+
+function saldoOpnamePeriodOptions(type, selected='1'){
+  const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const options=type==='month'
+    ?months.map((name,i)=>({value:String(i+1),label:name}))
+    :type==='quarter'
+      ?[{value:'1',label:'Triwulan I (Jan–Mar)'},{value:'2',label:'Triwulan II (Apr–Jun)'},{value:'3',label:'Triwulan III (Jul–Sep)'},{value:'4',label:'Triwulan IV (Okt–Des)'}]
+      :[{value:'1',label:'Semester I (Jan–Jun)'},{value:'2',label:'Semester II (Jul–Des)'}];
+  return options.map(o=>'<option value="'+o.value+'" '+(String(o.value)===String(selected)?'selected':'')+'>'+o.label+'</option>').join('');
+}
+function saldoOpnameBuildRange(){
+  const type=$('soPeriodType')?.value||'month';
+  const year=Number($('soYear')?.value)||new Date().getFullYear();
+  const value=Math.max(1,Number($('soPeriodValue')?.value)||1);
+  let startMonth=1,endMonth=12,label='Tahun '+year;
+  if(type==='month'){
+    startMonth=Math.min(12,value);endMonth=startMonth;
+    const names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    label=names[startMonth-1]+' '+year;
+  }else if(type==='quarter'){
+    const quarter=Math.min(4,value);startMonth=(quarter-1)*3+1;endMonth=startMonth+2;
+    label='Triwulan '+['I','II','III','IV'][quarter-1]+' Tahun '+year;
+  }else{
+    const semester=Math.min(2,value);startMonth=semester===1?1:7;endMonth=semester===1?6:12;
+    label='Semester '+(semester===1?'I':'II')+' Tahun '+year;
+  }
+  const from=reportDateISO(new Date(year,startMonth-1,1));
+  const to=reportDateISO(new Date(year,endMonth,0));
+  return {from,to,label};
+}
+async function saldoOpnamePage(){
+  await laporanPage();
+  const data=window.__sipbInventoryReportData;
+  if(!data)throw new Error('Sumber data laporan persediaan tidak tersedia.');
+  const now=new Date(),year=now.getFullYear(),month=String(now.getMonth()+1);
+  const categoryOptions=(data.categories||[]).filter(([id,name])=>! /kuasi/i.test(String(name||'')))
+    .map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');
+  return '<section class="card page-card report-page saldo-opname-page">'+
+    '<div class="report-print-header"><img src="assets/logo_banten.png" alt="Lambang Provinsi Banten"><div class="report-print-heading"><div>PEMERINTAH PROVINSI BANTEN</div><div>BADAN PENDAPATAN DAERAH</div><strong>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</strong><h1>LAPORAN SALDO HASIL STOCK OPNAME</h1><p id="soPrintPeriod">Periode laporan</p></div></div>'+
+    '<div class="section-head"><div><span class="eyebrow">PELAPORAN PERSEDIAAN</span><h2>Saldo Hasil Stock Opname</h2><p>Saldo akhir barang sampai dengan akhir periode, berdasarkan Barang Masuk, Barang Keluar aktif, dan penyesuaian Stock Opname.</p></div><div class="kartu-head-actions"><span class="status-pill" id="soResultCount">0 barang</span><button class="primary" type="button" id="saldoOpnamePrint">Cetak Laporan</button></div></div>'+
+    '<div class="report-filter-bar inventory-report-filters saldo-opname-filters">'+
+      '<label>Jenis Periode<select id="soPeriodType"><option value="month" selected>Bulanan</option><option value="quarter">Triwulan</option><option value="semester">Semester</option></select></label>'+
+      '<label>Periode<select id="soPeriodValue">'+saldoOpnamePeriodOptions('month',month)+'</select></label>'+
+      '<label>Tahun<input id="soYear" type="number" min="2000" max="2100" value="'+year+'"></label>'+
+      '<div class="search-box"><span aria-hidden="true">⌕</span><input id="soSearch" type="search" placeholder="Cari kode, nama, atau spesifikasi barang..."></div>'+
+      '<label>Kategori<select id="soCategory"><option value="">Semua kategori</option>'+categoryOptions+'</select></label>'+
+    '</div>'+
+    '<div class="report-period-caption" id="soPeriodCaption">Periode laporan</div>'+
+    '<div id="soWarning" class="alert-box warning" style="display:none"></div>'+
+    '<div class="report-summary-grid inventory-report-summary saldo-opname-summary">'+
+      '<div class="kartu-summary"><small>Jenis Barang</small><strong id="soTotalItems">0</strong></div>'+
+      '<div class="kartu-summary"><small>Barang Diopname</small><strong id="soOpnameItems">0</strong></div>'+
+      '<div class="kartu-summary"><small>Transaksi Stock Opname</small><strong id="soOpnameEvents">0</strong></div>'+
+      '<div class="kartu-summary"><small>Nilai Saldo Akhir</small><strong id="soEndingValue">Rp0</strong></div>'+
+    '</div>'+
+    '<section class="report-detail-breakdown saldo-opname-breakdown"><div class="section-head"><div><h3>Rincian Saldo Akhir per Barang</h3><p>Saldo akhir merupakan posisi persediaan pada tanggal terakhir periode yang dipilih. Hasil fisik menampilkan opname terakhir yang tercatat di dalam periode.</p></div></div>'+
+      '<div class="table-wrap saldo-opname-table-wrap"><table id="saldoOpnameTable"><thead><tr>'+
+        '<th>No.</th><th>Kode Barang</th><th>Nama Barang</th><th>Spesifikasi</th><th>Kategori</th><th>Satuan</th>'+
+        '<th>Saldo Awal</th><th>Masuk</th><th>Keluar</th><th>Selisih Opname</th><th>Saldo Akhir</th>'+
+        '<th>Tgl. Opname Terakhir</th><th>Stok Fisik</th><th>Nilai Saldo Akhir</th>'+
+      '</tr></thead><tbody></tbody><tfoot><tr><th colspan="13">TOTAL NILAI SALDO AKHIR</th><th id="soTotalFooter">Rp0</th></tr></tfoot></table></div>'+
+      '<p class="report-footnote saldo-opname-footnote">Catatan: kuantitas dari satuan yang berbeda tidak dijumlahkan menjadi satu total. Saldo akhir memperhitungkan transaksi aktif dan penyesuaian Stock Opname sampai tanggal akhir periode. Barang Kuasi tidak ditampilkan karena pengelolaannya menggunakan batch/nomor seri khusus.</p></section></section>';
+}
+function applySaldoOpnameFilter(){
+  const data=window.__sipbInventoryReportData;
+  if(!data)return;
+  const range=saldoOpnameBuildRange(),search=$('soSearch')?.value||'',category=$('soCategory')?.value||'';
+  const visible=[];
+  let totalOpnameEvents=0,missingLayers=0;
+  (data.barang||[]).forEach(item=>{
+    if(/kuasi/i.test(item.kategori?.nama_kategori||''))return;
+    const itemId=Number(item.id),itemLayers=data.layersByBarang.get(itemId)||[];
+    const receipts=(data.masuk||[]).filter(r=>Number(r.barang_id)===itemId&&r.tanggal_masuk&&r.tanggal_masuk<=range.to);
+    const itemOpnameHistory=(data.opname||[]).filter(r=>Number(r.barang_id)===itemId&&r.tanggal_opname&&r.tanggal_opname<=range.to);
+    const itemDetails=(data.details||[]).filter(d=>{
+      if(Number(d.barang_id)!==itemId)return false;
+      const tx=data.txMap.get(Number(d.transaksi_keluar_id));
+      return !!tx&&tx.tanggal_keluar&&tx.tanggal_keluar<=range.to&&data.isActiveAtEnd(tx,range.to);
+    });
+    const hasHistory=itemLayers.some(layer=>layer.tanggal_masuk&&layer.tanggal_masuk<=range.to)||receipts.length>0||itemOpnameHistory.length>0||itemDetails.length>0;
+    if(!hasHistory)return;
+    let openingQty=0,endingQty=0,endingValue=0;
+    if(itemLayers.length){
+      itemLayers.forEach(layer=>{
+        openingQty+=data.openingLayerQty(layer,range.from);
+        const remaining=data.remainingLayerAt(layer,range.to);
+        endingQty+=remaining;
+        endingValue+=remaining*(Number(layer.harga_satuan)||0);
+      });
+    }else{
+      missingLayers++;
+      const openingReceipts=receipts.filter(r=>r.tanggal_masuk<range.from||
+        (r.tanggal_masuk===range.from&&normalizeSearchText(r.sumber_dana||'')==='saldo awal'));
+      const outgoingBefore=(data.details||[]).filter(d=>{
+        if(Number(d.barang_id)!==itemId)return false;
+        const tx=data.txMap.get(Number(d.transaksi_keluar_id));
+        return !!tx&&tx.tanggal_keluar<range.from&&data.isActiveAtEnd(tx,reportPrevDate(range.from));
+      }).reduce((n,d)=>n+(Number(d.jumlah)||0),0);
+      const opnameBefore=itemOpnameHistory.filter(r=>r.tanggal_opname<range.from).reduce((n,r)=>n+(Number(r.selisih)||0),0);
+      openingQty=openingReceipts.reduce((n,r)=>n+(Number(r.jumlah)||0),0)-outgoingBefore+opnameBefore;
+      const incomingToDate=receipts.reduce((n,r)=>n+(Number(r.jumlah)||0),0);
+      const outgoingToDate=itemDetails.reduce((n,d)=>n+(Number(d.jumlah)||0),0);
+      const opnameToDate=itemOpnameHistory.reduce((n,r)=>n+(Number(r.selisih)||0),0);
+      endingQty=incomingToDate-outgoingToDate+opnameToDate;
+      endingValue=endingQty*(Number(item.harga_terakhir)||0);
+    }
+    const periodReceipts=receipts.filter(r=>r.tanggal_masuk>=range.from&&r.tanggal_masuk<=range.to&&
+      !(normalizeSearchText(r.sumber_dana||'')==='saldo awal'&&r.tanggal_masuk===range.from));
+    const incomingQty=periodReceipts.reduce((n,r)=>n+(Number(r.jumlah)||0),0);
+    const periodOutgoing=(data.details||[]).filter(d=>{
+      if(Number(d.barang_id)!==itemId)return false;
+      const tx=data.txMap.get(Number(d.transaksi_keluar_id));
+      return !!tx&&tx.tanggal_keluar>=range.from&&tx.tanggal_keluar<=range.to&&data.isActiveAtEnd(tx,range.to);
+    });
+    const outgoingQty=periodOutgoing.reduce((n,d)=>n+(Number(d.jumlah)||0),0);
+    const opnameRows=itemOpnameHistory.filter(r=>r.tanggal_opname>=range.from&&r.tanggal_opname<=range.to)
+      .sort((a,b)=>String(b.tanggal_opname).localeCompare(String(a.tanggal_opname))||Number(b.id)-Number(a.id));
+    const adjustmentQty=opnameRows.reduce((n,r)=>n+(Number(r.selisih)||0),0);
+    const latestOpname=opnameRows[0]||null;
+    const haystack=[item.kode_barang,item.nama_barang,item.keterangan,item.satuan,item.merk,item.tipe,item.kategori?.nama_kategori].join(' ');
+    if(category&&String(item.kategori_id??'')!==category)return;
+    if(!matchesSearch(haystack,search))return;
+    totalOpnameEvents+=opnameRows.length;
+    const status=item.is_archived?'Diarsipkan':endingQty<=0?'Habis':endingQty<=Number(item.stok_minimum||0)?'Menipis':'Aman';
+    visible.push({item,openingQty,incomingQty,outgoingQty,adjustmentQty,endingQty,endingValue,latestOpname,opnameCount:opnameRows.length,status,sortCode:item.kode_barang||item.nama_barang||''});
+  });
+  visible.sort((a,b)=>idCollator.compare(a.sortCode,b.sortCode)||idCollator.compare(a.item.nama_barang||'',b.item.nama_barang||''));
+  window.__sipbVisibleSaldoOpname=visible;
+  const body=$('saldoOpnameTable')?.tBodies?.[0];
+  if(body)body.innerHTML=visible.length?visible.map((r,index)=>{
+    const opname=r.latestOpname;
+    return '<tr data-sort-key="'+Number(r.item.id)+'">'+
+      '<td>'+formatAngka(index+1)+'</td><td><strong>'+esc(r.item.kode_barang||'-')+'</strong></td>'+
+      '<td><strong>'+esc(r.item.nama_barang||'-')+'</strong></td><td>'+esc(r.item.keterangan||'-')+'</td>'+
+      '<td>'+esc(r.item.kategori?.nama_kategori||'Tanpa Kategori')+'</td><td>'+esc(r.item.satuan||'-')+'</td>'+
+      '<td class="num">'+formatAngka(r.openingQty)+'</td><td class="num">'+formatAngka(r.incomingQty)+'</td>'+
+      '<td class="num">'+formatAngka(r.outgoingQty)+'</td><td class="num '+(r.adjustmentQty<0?'stock low':'')+'">'+(r.adjustmentQty>0?'+':'')+formatAngka(r.adjustmentQty)+'</td>'+
+      '<td class="num"><strong>'+formatAngka(r.endingQty)+'</strong></td>'+
+      '<td>'+(opname?fmtDate(opname.tanggal_opname):'-')+'</td><td class="num">'+(opname?formatAngka(opname.stok_fisik):'-')+'</td>'+
+      '<td class="num">'+rupiah(r.endingValue)+'</td></tr>';
+  }).join(''):emptyRow(14);
+  const totalValue=visible.reduce((n,r)=>n+(Number(r.endingValue)||0),0);
+  $('soTotalItems').textContent=visible.length.toLocaleString('id-ID');
+  $('soOpnameItems').textContent=visible.filter(r=>r.opnameCount>0).length.toLocaleString('id-ID');
+  $('soOpnameEvents').textContent=totalOpnameEvents.toLocaleString('id-ID');
+  $('soEndingValue').textContent=rupiah(totalValue);
+  $('soTotalFooter').textContent=rupiah(totalValue);
+  $('soResultCount').textContent=visible.length.toLocaleString('id-ID')+' barang';
+  const period='Periode '+fmtDate(range.from)+' s.d. '+fmtDate(range.to)+' · Posisi saldo akhir per '+fmtDate(range.to)+' ('+range.label+')';
+  $('soPeriodCaption').textContent=period;$('soPrintPeriod').textContent=period;
+  const warning=$('soWarning');
+  if(warning){warning.style.display=missingLayers?'block':'none';warning.textContent=missingLayers?missingLayers+' barang tidak memiliki lapisan FIFO; nilai saldo akhirnya menggunakan harga terakhir sebagai nilai referensi.':'';}
+  const table=$('saldoOpnameTable');if(table){table.dataset.page='1';table.refreshPagination?.()}
+}
+
 function exportRemainingStockExcel(){
   const rows=(window.__sipbVisibleInventoryReport||[]).filter(r=>Number(r.endingQty)>0&&!r.item.is_archived);
   if(!rows.length){toast('Tidak ada sisa barang untuk diekspor.','error');return}
@@ -1815,7 +1970,7 @@ async function showCorrectionModal(type,id){
   }
 }
 
-const menu=[['dashboard','Dashboard'],['barang_masuk','Barang Masuk'],['barang_keluar','Barang Keluar'],['stock_opname','Stock Opname'],['barang','Data Barang'],['kategori','Kategori'],['pegawai','Pegawai'],['kartu','Kartu Persediaan'],['kuasi','Stok Kuasi'],['riwayat','Riwayat Transaksi'],['laporan','Laporan Persediaan'],['backup','Backup & Restore'],['pengguna','Kelola Pengguna']];
+const menu=[['dashboard','Dashboard'],['barang_masuk','Barang Masuk'],['barang_keluar','Barang Keluar'],['stock_opname','Stock Opname'],['barang','Data Barang'],['kategori','Kategori'],['pegawai','Pegawai'],['kartu','Kartu Persediaan'],['kuasi','Stok Kuasi'],['riwayat','Riwayat Transaksi'],['saldo_opname','Saldo Stock Opname'],['laporan','Laporan Persediaan'],['backup','Backup & Restore'],['pengguna','Kelola Pengguna']];
 const topNavItems=[
   ['dashboard','Dashboard','dashboard'],
   ['barang_masuk','Barang Masuk','barang_masuk'],
@@ -1827,6 +1982,7 @@ const topNavItems=[
   ['kartu','Kartu Persediaan','kartu'],
   ['kuasi','Stok Kuasi','kuasi'],
   ['riwayat','Riwayat Transaksi','riwayat'],
+  ['saldo_opname','Saldo Stock Opname','saldo_opname'],
   ['laporan','Laporan Persediaan','laporan'],
   ['backup','Backup & Restore','backup'],
   ['pengguna','Kelola Pengguna','pengguna']
@@ -1860,7 +2016,7 @@ async function renderApp(page=currentPage, restoreScrollY=null){
   $('themeToggle').onclick=()=>{changeSipbTheme(page)};
   $('logout').onclick=async()=>{await client.auth.signOut();sidebarOpen=false;showLogin()};
   try{
-    let html=page==='dashboard'?await dashboard():page==='barang'?await barangPage():page==='kategori'?await kategoriPage():page==='pegawai'?await pegawaiPage():page==='barang_masuk'?await barangMasukForm():page==='barang_keluar'?await barangKeluarForm():page==='stock_opname'?await stockOpnamePage():page==='kartu'?await kartuPage():page==='kuasi'?await kuasiPage():page==='riwayat'?await riwayatPage():page==='laporan'?await laporanPage():page==='backup'?await backupPage():page==='pengguna'?await penggunaPage():await dashboard();
+    let html=page==='dashboard'?await dashboard():page==='barang'?await barangPage():page==='kategori'?await kategoriPage():page==='pegawai'?await pegawaiPage():page==='barang_masuk'?await barangMasukForm():page==='barang_keluar'?await barangKeluarForm():page==='stock_opname'?await stockOpnamePage():page==='kartu'?await kartuPage():page==='kuasi'?await kuasiPage():page==='riwayat'?await riwayatPage():page==='saldo_opname'?await saldoOpnamePage():page==='laporan'?await laporanPage():page==='backup'?await backupPage():page==='pengguna'?await penggunaPage():await dashboard();
     if(renderToken!==renderVersion)return;
     $('content').innerHTML=html;
     bind(page);
@@ -1911,7 +2067,7 @@ function changeSipbTheme(page=null,loginMessage=''){
   window.setTimeout(()=>scene.classList.add('is-leaving'),720);
   window.setTimeout(()=>scene.remove(),1080);
 }
-function navSvg(key){const p={dashboard:'<path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>',barang_masuk:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',barang_keluar:'<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>',stock_opname:'<path d="m5 12 4 4L19 6"/><rect x="3" y="3" width="18" height="18" rx="3"/>',barang:'<path d="M4 6h16v14H4z"/><path d="M8 6V4h8v2"/><path d="M8 11h8"/><path d="M8 15h5"/>',kategori:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',pegawai:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21c.8-3.7 3-5.5 7-5.5s6.2 1.8 7 5.5"/><path d="M19 6v4M17 8h4"/>',kartu:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/><path d="M9 18h6"/>',kuasi:'<path d="M4 7.5 12 4l8 3.5-8 3.5z"/><path d="m4 12 8 3.5 8-3.5"/><path d="m4 16.5 8 3.5 8-3.5"/>',riwayat:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',laporan:'<path d="M4 19V9M10 19V5M16 19v-8M22 19V3"/>',backup:'<path d="M4 7V4h16v3"/><path d="M6 4v16h12V4"/><path d="M9 10h6M9 14h6"/>',pengguna:'<circle cx="9" cy="8" r="3"/><path d="M3.5 21c.8-3.3 2.7-5 5.5-5s4.7 1.7 5.5 5"/><path d="M16 5.5a3 3 0 0 1 0 5.8"/><path d="M18 15.5c1.8.7 2.9 2.1 3.5 4.5"/>'};return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(p[key]||p.dashboard)+'</svg>'}
+function navSvg(key){const p={dashboard:'<path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>',barang_masuk:'<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',barang_keluar:'<path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/>',stock_opname:'<path d="m5 12 4 4L19 6"/><rect x="3" y="3" width="18" height="18" rx="3"/>',barang:'<path d="M4 6h16v14H4z"/><path d="M8 6V4h8v2"/><path d="M8 11h8"/><path d="M8 15h5"/>',kategori:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',pegawai:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21c.8-3.7 3-5.5 7-5.5s6.2 1.8 7 5.5"/><path d="M19 6v4M17 8h4"/>',kartu:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/><path d="M9 18h6"/>',kuasi:'<path d="M4 7.5 12 4l8 3.5-8 3.5z"/><path d="m4 12 8 3.5 8-3.5"/><path d="m4 16.5 8 3.5 8-3.5"/>',riwayat:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',saldo_opname:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',laporan:'<path d="M4 19V9M10 19V5M16 19v-8M22 19V3"/>',backup:'<path d="M4 7V4h16v3"/><path d="M6 4v16h12V4"/><path d="M9 10h6M9 14h6"/>',pengguna:'<circle cx="9" cy="8" r="3"/><path d="M3.5 21c.8-3.3 2.7-5 5.5-5s4.7 1.7 5.5 5"/><path d="M16 5.5a3 3 0 0 1 0 5.8"/><path d="M18 15.5c1.8.7 2.9 2.1 3.5 4.5"/>'};return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(p[key]||p.dashboard)+'</svg>'}
 function navItem(m,page){return '<a href="#'+m[0]+'" data-page="'+m[0]+'" class="'+(page===m[0]?'active':'')+'"><span class="nav-icon">'+navSvg(m[0])+'</span><span>'+m[1]+'</span></a>'}
 
 function renderDashboardCharts(){
@@ -1935,6 +2091,18 @@ function renderDashboardCharts(){
 }
 
 function bind(page){
+  if(page==='saldo_opname'){
+    const apply=()=>applySaldoOpnameFilter();
+    const type=$('soPeriodType'),value=$('soPeriodValue');
+    type?.addEventListener('change',()=>{
+      if(value)value.innerHTML=saldoOpnamePeriodOptions(type.value,'1');
+      apply();
+    });
+    ['soPeriodValue','soYear','soCategory'].forEach(id=>$(id)?.addEventListener('change',apply));
+    $('soSearch')?.addEventListener('input',apply);
+    $('saldoOpnamePrint')?.addEventListener('click',()=>window.print());
+    apply();
+  }
   if(page==='laporan'){
     const apply=()=>applyLaporanFilter();
     $('reportSearch')?.addEventListener('input',apply);
