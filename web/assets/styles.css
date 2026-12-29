@@ -6400,3 +6400,45 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
 .date-entry>input[type="text"]{flex:1;min-width:0}
 .date-picker-trigger{flex:0 0 42px;min-height:40px;padding:0;font-size:20px;line-height:1}
 .native-date-picker{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;right:42px;bottom:0}
+
+
+/* Laporan saldo hasil Stock Opname dengan periode bulanan, triwulan, dan semester */
+.saldo-opname-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+.saldo-opname-filters label{min-width:0}
+.saldo-opname-filters input,.saldo-opname-filters select{width:100%;min-width:0}
+.saldo-opname-table-wrap{width:100%;overflow-x:auto}
+#saldoOpnameTable{min-width:1180px;font-variant-numeric:tabular-nums}
+#saldoOpnameTable .num{text-align:right;white-space:nowrap}
+#saldoOpnameTable tfoot th{background:var(--surface-muted,#edf2f7);font-weight:800}
+.saldo-opname-breakdown{margin-top:14px}
+.saldo-opname-summary{grid-template-columns:repeat(4,minmax(0,1fr))}
+.saldo-opname-footnote{margin-top:10px}
+@media(max-width:1100px){
+  .saldo-opname-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .saldo-opname-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .saldo-opname-filters,.saldo-opname-summary{grid-template-columns:1fr}
+}
+@media print{
+  .saldo-opname-page .saldo-opname-filters{display:none!important}
+  .saldo-opname-page .report-period-caption{display:block!important;margin:0 0 8px!important}
+  .saldo-opname-page .saldo-opname-table-wrap{overflow:visible!important;max-height:none!important}
+  #saldoOpnameTable{width:100%!important;min-width:0!important;table-layout:fixed!important}
+  #saldoOpnameTable th,#saldoOpnameTable td{font-size:7pt!important;padding:3px!important;overflow-wrap:anywhere!important}
+  #saldoOpnameTable th:nth-child(1),#saldoOpnameTable td:nth-child(1){width:3%}
+  #saldoOpnameTable th:nth-child(2),#saldoOpnameTable td:nth-child(2){width:7%}
+  #saldoOpnameTable th:nth-child(3),#saldoOpnameTable td:nth-child(3){width:13%}
+  #saldoOpnameTable th:nth-child(4),#saldoOpnameTable td:nth-child(4){width:10%}
+  #saldoOpnameTable th:nth-child(5),#saldoOpnameTable td:nth-child(5){width:7%}
+  #saldoOpnameTable th:nth-child(6),#saldoOpnameTable td:nth-child(6){width:5%}
+  #saldoOpnameTable th:nth-child(7),#saldoOpnameTable td:nth-child(7),
+  #saldoOpnameTable th:nth-child(8),#saldoOpnameTable td:nth-child(8),
+  #saldoOpnameTable th:nth-child(9),#saldoOpnameTable td:nth-child(9),
+  #saldoOpnameTable th:nth-child(10),#saldoOpnameTable td:nth-child(10),
+  #saldoOpnameTable th:nth-child(11),#saldoOpnameTable td:nth-child(11),
+  #saldoOpnameTable th:nth-child(13),#saldoOpnameTable td:nth-child(13){width:6%;text-align:right}
+  #saldoOpnameTable th:nth-child(12),#saldoOpnameTable td:nth-child(12){width:7%}
+  #saldoOpnameTable th:nth-child(14),#saldoOpnameTable td:nth-child(14){width:10%;text-align:right}
+  .saldo-opname-footnote{font-size:7pt!important}
+}
