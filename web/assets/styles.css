@@ -6527,3 +6527,69 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
   #saldoOpnameTable th,#saldoOpnameTable td{font-size:6.5pt!important;padding:3px 2px!important}
   #saldoOpnameTable thead th{position:static!important}
 }
+
+
+/* Input Barang Masuk massal berdasarkan satu kategori dan tanggal */
+.bulk-receipt-page>.section-head{align-items:flex-start;gap:16px}
+.bulk-receipt-guidance{
+  padding:13px 15px;margin:0 0 16px;border:1px solid var(--line);
+  border-radius:11px;background:var(--surface-soft);font-size:12px;
+  color:var(--muted);line-height:1.55
+}
+.bulk-receipt-guidance strong{color:var(--text)}
+.bulk-receipt-common-fields{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;
+  padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--surface)
+}
+.bulk-receipt-common-fields label{min-width:0;font-size:12px;font-weight:700;gap:7px}
+.bulk-receipt-common-fields input,.bulk-receipt-common-fields select{width:100%;min-width:0;min-height:41px}
+.bulk-receipt-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:19px 0 10px
+}
+.bulk-receipt-toolbar>div:first-child{display:flex;flex-direction:column;gap:3px}
+.bulk-receipt-toolbar strong{font-size:14px}
+.bulk-receipt-toolbar small{font-size:11px;color:var(--muted)}
+.bulk-receipt-search{
+  display:flex;align-items:center;gap:8px;max-width:390px;width:100%;
+  padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface)
+}
+.bulk-receipt-search span{font-size:19px;color:var(--muted)}
+.bulk-receipt-search input{min-height:39px;border:0!important;box-shadow:none!important;background:transparent!important;width:100%;min-width:0}
+.bulk-receipt-items-area{width:100%;min-height:100px}
+.bulk-receipt-empty{
+  display:flex;align-items:center;justify-content:center;min-height:104px;
+  border:1px dashed var(--line);border-radius:11px;background:var(--surface-soft);
+  color:var(--muted);font-size:12px;text-align:center;padding:18px
+}
+.bulk-receipt-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:11px}
+#mbItemsTable{width:100%;min-width:820px;border-collapse:collapse}
+#mbItemsTable thead th{
+  padding:11px 10px;background:var(--surface-soft);border-bottom:1px solid var(--line);
+  font-size:11px;font-weight:800;text-align:left;white-space:nowrap
+}
+#mbItemsTable tbody td{padding:8px 9px;border-bottom:1px solid var(--line);vertical-align:middle}
+#mbItemsTable tbody tr:last-child td{border-bottom:0}
+#mbItemsTable tbody tr:nth-child(even){background:rgba(120,145,165,.035)}
+#mbItemsTable td input{min-width:85px;width:100%;min-height:36px;padding:7px 9px;font-size:12px}
+#mbItemsTable .bulk-receipt-item{min-width:250px}
+.bulk-receipt-item strong{display:block;font-size:12px;line-height:1.4}
+.bulk-receipt-item small,.bulk-receipt-item span{display:block;color:var(--muted);font-size:10px;line-height:1.4;margin-top:2px}
+.bulk-receipt-summary{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px
+}
+.bulk-receipt-summary>div{
+  display:flex;flex-direction:column;gap:5px;padding:13px 15px;
+  border:1px solid var(--line);border-radius:11px;background:var(--surface-soft)
+}
+.bulk-receipt-summary small{color:var(--muted);font-size:10px}
+.bulk-receipt-summary strong{font-size:18px;font-variant-numeric:tabular-nums}
+@media(max-width:900px){
+  .bulk-receipt-common-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .bulk-receipt-common-fields,.bulk-receipt-summary{grid-template-columns:1fr}
+  .bulk-receipt-toolbar{align-items:stretch;flex-direction:column}
+  .bulk-receipt-search{max-width:none}
+  .bulk-receipt-page>.section-head{flex-direction:column}
+}
