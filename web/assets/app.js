@@ -1479,8 +1479,9 @@ function applySaldoOpnameFilter(){
       '<td class="num">'+formatAngka(r.outgoingQty)+'</td><td class="num '+(r.adjustmentQty<0?'stock low':'')+'">'+(r.adjustmentQty>0?'+':'')+formatAngka(r.adjustmentQty)+'</td>'+
       '<td class="num"><strong>'+formatAngka(r.endingQty)+'</strong></td>'+
       '<td>'+(opname?fmtDate(opname.tanggal_opname):'-')+'</td><td class="num">'+(opname?formatAngka(opname.stok_fisik):'-')+'</td>'+
+      '<td><span class="badge-soft '+(r.status==='Aman'?'success':r.status==='Diarsipkan'?'':'warning')+'">'+esc(r.status)+'</span></td>'+
       '<td class="num">'+rupiah(r.endingValue)+'</td></tr>';
-  }).join(''):emptyRow(14);
+  }).join(''):emptyRow(15);
   const totalValue=visible.reduce((n,r)=>n+(Number(r.endingValue)||0),0);
   $('soTotalItems').textContent=visible.length.toLocaleString('id-ID');
   $('soOpnameItems').textContent=visible.filter(r=>r.opnameCount>0).length.toLocaleString('id-ID');
@@ -1554,7 +1555,7 @@ function exportSaldoOpnameExcel(){
     Number(r.outgoingQty)||0,
     Number(r.adjustmentQty)||0,
     Number(r.endingQty)||0,
-    r.latestOpname?.tanggal_opname||'',
+    (r.latestOpname?.tanggal_opname?String(r.latestOpname.tanggal_opname).split('-').reverse().join('/'):'') ,
     r.latestOpname?Number(r.latestOpname.stok_fisik)||0:'',
     r.status||'',
     Number(r.endingValue)||0
@@ -1591,7 +1592,7 @@ function exportSaldoOpnameExcel(){
     const valueCell=ws[XLSX.utils.encode_cell({r:rowNo,c:14})];
     if(valueCell)valueCell.z='"Rp" #,##0;[Red]("Rp" #,##0);–';
     const dateCell=ws[XLSX.utils.encode_cell({r:rowNo,c:11})];
-    if(dateCell&&dateCell.v)dateCell.z='dd/mm/yyyy';
+    if(dateCell&&dateCell.v&&String(dateCell.v).includes('/'))dateCell.z='@';
   }
   const summaryValueCell=ws['H8'];
   if(summaryValueCell)summaryValueCell.z='"Rp" #,##0;[Red]("Rp" #,##0);–';
