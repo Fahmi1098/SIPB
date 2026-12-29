@@ -1019,7 +1019,7 @@ async function bindMasukBatchForm(){
   };
 }
 
-async function barangKeluarForm(){const [items,pegawai]=await Promise.all([fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true}))]);return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">DISTRIBUSI</span><h2>Rekam Barang Keluar</h2><p>Stok akan dikurangi setelah seluruh item lolos validasi.</p></div><button class="ghost" id="backKeluar">← Kembali</button></div><div class="form-grid"><label>Tanggal Keluar <div class="date-entry"><input id="k_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="${isoDateToDMY(localDate())}" required><button type="button" class="ghost date-picker-trigger" data-date-picker="k_tanggal" title="Pilih tanggal" aria-label="Pilih tanggal keluar">▦</button><input class="native-date-picker" id="k_tanggal_picker" type="date" tabindex="-1" aria-hidden="true"></div><small class="field-hint">Format DD/MM/YYYY. Ketik tanggal atau pilih melalui ikon kalender.</small></label><label>Penyerah (Gudang) <select id="k_penyerah"><option value="">- Pilih penyerah -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penyerah <input id="k_penyerah_jabatan" readonly></label><label>NIP Penyerah <input id="k_penyerah_nip" readonly></label><label>Penerima (Pemohon) <select id="k_penerima"><option value="">- Pilih pegawai -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penerima <input id="k_jabatan" readonly></label><label>NIP Penerima <input id="k_nip" readonly></label><label>Tujuan / Ruangan <input id="k_tujuan" placeholder="Otomatis dari Unit Kerja/Ruangan Penerima; dapat diedit" required></label></div><div class="section-head compact"><div><h3>Daftar Barang</h3><p>Tambahkan satu atau beberapa item.</p></div><button class="ghost" id="addItemKeluar">＋ Tambah Item</button></div><div id="keluarItems"></div><div class="form-actions"><button class="primary" id="saveKeluar">Rekam Transaksi & Kurangi Stok</button><button class="ghost" id="cancelKeluar">Batal</button></div></section>`}
+async function barangKeluarForm(){const [items,pegawai]=await Promise.all([fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true}))]);return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">DISTRIBUSI</span><h2>Rekam Barang Keluar</h2><p>Tanggal mundur didukung. Sistem memeriksa stok pada tanggal transaksi dan saldo saat ini, lalu menyusun ulang FIFO otomatis.</p></div><button class="ghost" id="backKeluar">← Kembali</button></div><div class="form-grid"><label>Tanggal Keluar <div class="date-entry"><input id="k_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="${isoDateToDMY(localDate())}" required><button type="button" class="ghost date-picker-trigger" data-date-picker="k_tanggal" title="Pilih tanggal" aria-label="Pilih tanggal keluar">▦</button><input class="native-date-picker" id="k_tanggal_picker" type="date" tabindex="-1" aria-hidden="true"></div><small class="field-hint">Format DD/MM/YYYY. Ketik tanggal atau pilih melalui ikon kalender.</small></label><label>Penyerah (Gudang) <select id="k_penyerah"><option value="">- Pilih penyerah -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penyerah <input id="k_penyerah_jabatan" readonly></label><label>NIP Penyerah <input id="k_penyerah_nip" readonly></label><label>Penerima (Pemohon) <select id="k_penerima"><option value="">- Pilih pegawai -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penerima <input id="k_jabatan" readonly></label><label>NIP Penerima <input id="k_nip" readonly></label><label>Tujuan / Ruangan <input id="k_tujuan" placeholder="Otomatis dari Unit Kerja/Ruangan Penerima; dapat diedit" required></label></div><div class="section-head compact"><div><h3>Daftar Barang</h3><p>Tambahkan satu atau beberapa item.</p></div><button class="ghost" id="addItemKeluar">＋ Tambah Item</button></div><div id="keluarItems"></div><div class="form-actions"><button class="primary" id="saveKeluar">Rekam Transaksi & Kurangi Stok</button><button class="ghost" id="cancelKeluar">Batal</button></div></section>`}
 
 function keluarItemRow(items){
   const id='ki_'+Math.random().toString(36).slice(2,9);
@@ -1980,7 +1980,7 @@ async function showKeluarImportModal(){
  const good=parsed.filter(x=>!x.error).length,why={};parsed.filter(x=>x.error).forEach(x=>why[x.error]=(why[x.error]||0)+1);const reasons=Object.entries(why).map(([k,v])=>'<li>'+esc(k)+': '+v+' baris</li>').join('');const samples=parsed.filter(x=>x.error).slice(0,8).map(x=>'<tr><td>'+x.line+'</td><td>'+esc(x.name||'-')+'</td><td>'+esc(x.recipient||'-')+'</td><td>'+esc(x.error)+'</td></tr>').join('');$('keluarPreview').innerHTML='<p><strong>'+parsed.length+' baris; '+good+' valid; '+(parsed.length-good)+' dilewati.</strong></p>'+(reasons?'<p>Rincian alasan:</p><ul>'+reasons+'</ul>':'<p>Semua baris lolos validasi awal.</p>')+(samples?'<div class="table-wrap"><table><thead><tr><th>Baris</th><th>Barang</th><th>Penerima</th><th>Alasan</th></tr></thead><tbody>'+samples+'</tbody></table></div>':'');$('keluarRun').disabled=!good;
  }catch(err){fail(err)}};
  $('keluarRun').onclick=async()=>{const valid=parsed.filter(x=>!x.error);if(!(await sipbConfirm('Import '+valid.length+' baris valid?')))return;const account=String(submitterIdentity?.nama_pegawai||profile?.nama_lengkap||profile?.nama_pegawai||session?.user?.email||''),groups=new Map();valid.sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{const k=x.date+'|'+norm(x.recipient);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});let ok=0,skip=0;const report=[['Baris','Tanggal','Barang','Jumlah','Penerima','Status','Catatan']];
- for(const g of groups.values()){const f=g[0],qty=new Map();g.forEach(x=>qty.set(x.b.id,(qty.get(x.b.id)||0)+x.qty));let error=[...qty].some(([id,n])=>Number(g.find(x=>x.b.id===id).b.sisa||0)<n)?'Stok tidak cukup':'';if(!error)try{const r=await client.rpc('record_barang_keluar',{p_tanggal:f.date,p_penyerah_nama:account,p_penyerah_jabatan:submitterIdentity?.jabatan||profile?.jabatan||profile?.jabatan_pegawai||null,p_penyerah_nip:submitterIdentity?.nip||profile?.nip||profile?.nip_pegawai||null,p_penerima_nama:f.p.nama_pegawai,p_penerima_jabatan:f.p.jabatan||null,p_penerima_nip:f.p.nip||null,p_tujuan_ruangan:f.p.unit_kerja,p_jenis_dokumen:'Nota Dinas',p_items:[...qty].map(([barang_id,jumlah])=>({barang_id:Number(barang_id),jumlah}))});if(r.error)throw r.error;ok++}catch(e){error=e.message||'Gagal'}if(error)skip++;g.forEach(x=>report.push([x.line,x.date,x.name,x.qty,x.recipient,error?'DILEWATI':'BERHASIL',error]))}
+ for(const g of groups.values()){const f=g[0],qty=new Map();g.forEach(x=>qty.set(x.b.id,(qty.get(x.b.id)||0)+x.qty));let error=[...qty].some(([id,n])=>Number(g.find(x=>x.b.id===id).b.sisa||0)<n)?'Stok tidak cukup':'';if(!error)try{const r=await client.rpc('record_barang_keluar_reconciled',{p_tanggal:f.date,p_penyerah_nama:account,p_penyerah_jabatan:submitterIdentity?.jabatan||profile?.jabatan||profile?.jabatan_pegawai||null,p_penyerah_nip:submitterIdentity?.nip||profile?.nip||profile?.nip_pegawai||null,p_penerima_nama:f.p.nama_pegawai,p_penerima_jabatan:f.p.jabatan||null,p_penerima_nip:f.p.nip||null,p_tujuan_ruangan:f.p.unit_kerja,p_jenis_dokumen:'Nota Dinas',p_items:[...qty].map(([barang_id,jumlah])=>({barang_id:Number(barang_id),jumlah}))});if(r.error)throw r.error;ok++}catch(e){error=e.message||'Gagal'}if(error)skip++;g.forEach(x=>report.push([x.line,x.date,x.name,x.qty,x.recipient,error?'DILEWATI':'BERHASIL',error]))}
  const out=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(out,window.XLSX.utils.aoa_to_sheet(report),'Hasil Import');window.XLSX.writeFile(out,'Hasil-Import-Pengeluaran.xlsx');toast('Berhasil '+ok+' transaksi; dilewati '+skip+'.',skip?'error':'success');close();renderApp('riwayat')};
 }
 async function exportPengeluaran(format){const ts=await fetchAllSipbRows('transaksi_keluar','id,tanggal_keluar,penyerah_nama,penerima_nama,tujuan_ruangan,jenis_dokumen,status,detail_barang_keluar(jumlah,barang:barang_id(nama_barang,keterangan,satuan))',q=>q.order('tanggal_keluar',{ascending:true}));const a=[['Tanggal Keluar','No. Transaksi','Nama Barang','Spesifikasi/Uraian','Satuan','Jumlah Keluar','Penerima','Penyerah','Tujuan/Ke','Jenis Dokumen','Status']];ts.filter(t=>(t.status||'AKTIF')==='AKTIF').forEach(t=>(t.detail_barang_keluar||[]).forEach(d=>a.push([t.tanggal_keluar,t.id,d.barang?.nama_barang||'',d.barang?.keterangan||'',d.barang?.satuan||'',d.jumlah,t.penerima_nama||'',t.penyerah_nama||'',t.tujuan_ruangan||'',t.jenis_dokumen||'',t.status||'AKTIF'])));if(a.length===1)return toast('Tidak ada pengeluaran.','error');if(format==='csv'){const csv=a.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');downloadTableBlob(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),'SIPB-Pengeluaran.csv')}else{const b=window.XLSX.utils.book_new();window.XLSX.utils.book_append_sheet(b,window.XLSX.utils.aoa_to_sheet(a),'Pengeluaran');window.XLSX.writeFile(b,'SIPB-Pengeluaran.xlsx')}toast('Export berhasil')}
@@ -2823,10 +2823,12 @@ async function bindOpnameForm(){
 async function bindKeluarForm(){
   bindDMYDateInput($('k_tanggal'));
   bindCalendarDatePicker('k_tanggal');
-  const [items,pegawai,fifoLayers,kuasiBatches]=await Promise.all([
+  const [items,pegawai,receipts,outgoingHistory,opnameHistory,kuasiBatches]=await Promise.all([
     fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),
     fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true})),
-    fetchAllSipbRows('sipb_fifo_layers','barang_id,tanggal_masuk,sisa',q=>q.order('tanggal_masuk',{ascending:true}).order('id',{ascending:true})),
+    fetchAllSipbRows('barang_masuk','barang_id,jumlah,tanggal_masuk',q=>q.order('tanggal_masuk',{ascending:true}).order('id',{ascending:true})),
+    fetchAllSipbRows('transaksi_keluar','id,tanggal_keluar,status,detail_barang_keluar(barang_id,jumlah)',q=>q.order('tanggal_keluar',{ascending:true}).order('id',{ascending:true})),
+    fetchAllSipbRows('riwayat_opname','barang_id,tanggal_opname,selisih',q=>q.order('tanggal_opname',{ascending:true}).order('id',{ascending:true})),
     fetchAllSipbRows('stok_kuasi','barang_id,tanggal_masuk,sisa_lembar',q=>q.order('tanggal_masuk',{ascending:true}).order('id',{ascending:true}))
   ]);
   $('backKeluar').onclick=()=>renderApp('dashboard');
@@ -2894,15 +2896,40 @@ async function bindKeluarForm(){
 
   const box=$('keluarItems');
   const dateLabel=value=>value?String(value).split('-').reverse().join('/'):'-';
+  const ledgerByItem=new Map();
+  const ledgerFor=id=>{
+    const key=Number(id);
+    if(!ledgerByItem.has(key))ledgerByItem.set(key,{incoming:[],outgoing:[],opname:[]});
+    return ledgerByItem.get(key);
+  };
+  (receipts||[]).forEach(r=>{
+    ledgerFor(r.barang_id).incoming.push({date:String(r.tanggal_masuk||''),qty:Number(r.jumlah)||0});
+  });
+  (outgoingHistory||[]).forEach(tx=>{
+    if(String(tx.status||'AKTIF').toUpperCase()!=='AKTIF')return;
+    (tx.detail_barang_keluar||[]).forEach(d=>{
+      ledgerFor(d.barang_id).outgoing.push({date:String(tx.tanggal_keluar||''),qty:Number(d.jumlah)||0});
+    });
+  });
+  (opnameHistory||[]).forEach(r=>{
+    ledgerFor(r.barang_id).opname.push({date:String(r.tanggal_opname||''),qty:Number(r.selisih)||0});
+  });
   const availabilityFor=(item,date)=>{
     const isKuasi=String(item?.kategori?.nama_kategori||'').toLowerCase().includes('kuasi');
-    const source=isKuasi?kuasiBatches:fifoLayers;
-    const itemRows=(source||[]).filter(r=>Number(r.barang_id)===Number(item?.id));
-    const eligible=itemRows.filter(r=>String(r.tanggal_masuk||'')<=date);
-    const qtyField=isKuasi?'sisa_lembar':'sisa';
-    const available=eligible.reduce((sum,r)=>sum+Math.max(0,Number(r[qtyField])||0),0);
-    const dates=itemRows.map(r=>String(r.tanggal_masuk||'')).filter(Boolean).sort();
-    return {available,firstDate:dates[0]||null,isKuasi};
+    if(isKuasi){
+      const itemRows=(kuasiBatches||[]).filter(r=>Number(r.barang_id)===Number(item?.id));
+      const eligible=itemRows.filter(r=>String(r.tanggal_masuk||'')<=date);
+      const available=eligible.reduce((sum,r)=>sum+Math.max(0,Number(r.sisa_lembar)||0),0);
+      const dates=itemRows.map(r=>String(r.tanggal_masuk||'')).filter(Boolean).sort();
+      return {available,firstDate:dates[0]||null,isKuasi:true};
+    }
+    const ledger=ledgerByItem.get(Number(item?.id))||{incoming:[],outgoing:[],opname:[]};
+    const received=ledger.incoming.filter(e=>e.date&&e.date<=date).reduce((n,e)=>n+e.qty,0);
+    const added=ledger.opname.filter(e=>e.date&&e.date<date&&e.qty>0).reduce((n,e)=>n+e.qty,0);
+    const removed=ledger.opname.filter(e=>e.date&&e.date<date&&e.qty<0).reduce((n,e)=>n+Math.abs(e.qty),0);
+    const issued=ledger.outgoing.filter(e=>e.date&&e.date<=date).reduce((n,e)=>n+e.qty,0);
+    const firstDate=[...ledger.incoming.filter(e=>e.qty>0).map(e=>e.date),...ledger.opname.filter(e=>e.qty>0).map(e=>e.date)].filter(Boolean).sort()[0]||null;
+    return {available:Math.max(0,received+added-removed-issued),firstDate,isKuasi:false};
   };
   const updateSelectedAvailability=row=>{
     const select=row.querySelector('.ki-barang');
@@ -3062,7 +3089,7 @@ async function bindKeluarForm(){
     }
     const btn=$('saveKeluar');btn.disabled=true;btn.textContent='Memproses transaksi...';
     try{
-      const result=await client.rpc('record_barang_keluar',{
+      const result=await client.rpc('record_barang_keluar_reconciled',{
         p_tanggal:tanggal,
         p_penyerah_nama:penyerah,
         p_penyerah_jabatan:$('k_penyerah_jabatan').value.trim()||null,
