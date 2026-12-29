@@ -6442,3 +6442,87 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
   #saldoOpnameTable th:nth-child(14),#saldoOpnameTable td:nth-child(14){width:10%;text-align:right}
   .saldo-opname-footnote{font-size:7pt!important}
 }
+
+
+/* Penyempurnaan tampilan laporan Saldo Hasil Stock Opname */
+.saldo-opname-page{overflow:hidden}
+.saldo-opname-page>.section-head{align-items:center;gap:18px;margin-bottom:18px}
+.saldo-opname-page>.section-head h2{font-size:clamp(21px,2vw,27px);letter-spacing:-.45px}
+.saldo-opname-page>.section-head p{max-width:740px;line-height:1.55}
+.saldo-opname-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.saldo-opname-actions button{white-space:nowrap}
+.saldo-opname-filters{
+  padding:15px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--surface-soft);
+  gap:12px;
+}
+.saldo-opname-filters label{font-size:12px;font-weight:700;gap:7px}
+.saldo-opname-filters input,.saldo-opname-filters select{min-height:42px;border-radius:9px}
+.saldo-opname-filters .search-box{align-self:end;min-height:42px;border-radius:9px}
+.saldo-opname-info-strip{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 15px;margin:16px 0 12px;
+  border:1px solid var(--line);border-radius:12px;
+  background:var(--surface);
+}
+.saldo-opname-info-icon{
+  width:38px;height:38px;display:grid;place-items:center;flex:0 0 38px;
+  border-radius:10px;background:rgba(17,105,184,.1);color:var(--blue-700,#0b5cab);font-size:20px;font-weight:800
+}
+.saldo-opname-info-strip>div{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.saldo-opname-info-strip strong{font-size:13px;color:var(--text)}
+.saldo-opname-info-strip small{font-size:11px;color:var(--muted);line-height:1.45}
+.saldo-opname-period-chip{padding:6px 10px;border-radius:8px;background:var(--surface-soft);border:1px solid var(--line);font-size:11px;font-weight:750;white-space:nowrap}
+.saldo-opname-summary{gap:11px}
+.saldo-opname-summary .kartu-summary{
+  min-height:96px;padding:15px 16px;border:1px solid var(--line);border-radius:12px;
+  background:var(--surface);box-shadow:0 2px 8px rgba(15,35,55,.035)
+}
+.saldo-opname-summary .kartu-summary small{font-size:11px;letter-spacing:.15px}
+.saldo-opname-summary .kartu-summary strong{margin-top:7px;font-size:clamp(18px,2vw,23px);letter-spacing:-.45px}
+.saldo-opname-breakdown{
+  margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)
+}
+.saldo-opname-breakdown>.section-head{align-items:end;margin-bottom:12px}
+.saldo-opname-breakdown .section-head h3{font-size:16px}
+.saldo-opname-breakdown .section-head p{font-size:11px;line-height:1.5}
+.saldo-opname-table-wrap{border:1px solid var(--line);border-radius:11px}
+#saldoOpnameTable{min-width:1320px;border-collapse:separate;border-spacing:0}
+#saldoOpnameTable thead th{
+  position:sticky;top:0;z-index:1;padding:12px 10px;
+  background:var(--surface-soft);color:var(--text);
+  font-size:10px;font-weight:800;line-height:1.4;white-space:normal
+}
+#saldoOpnameTable tbody td{padding:10px 9px;font-size:11px;line-height:1.45;vertical-align:middle}
+#saldoOpnameTable tbody tr:nth-child(even){background:rgba(120,145,165,.045)}
+#saldoOpnameTable tbody tr:hover{background:rgba(17,105,184,.055)}
+#saldoOpnameTable td:nth-child(3){min-width:170px;font-weight:650}
+#saldoOpnameTable td:nth-child(4){min-width:145px;color:var(--muted)}
+#saldoOpnameTable td.num{font-variant-numeric:tabular-nums}
+#saldoOpnameTable tfoot th{padding:12px 10px;background:var(--surface-soft);border-top:2px solid var(--line);font-size:12px}
+.saldo-opname-footnote{padding:10px 12px;border-radius:9px;background:var(--surface-soft);font-size:10px;line-height:1.55;color:var(--muted)}
+:root[data-theme="dark"] .saldo-opname-info-icon{background:rgba(78,157,230,.15);color:#8fc5f4}
+:root[data-theme="dark"] .saldo-opname-summary .kartu-summary{box-shadow:none}
+@media(max-width:920px){
+  .saldo-opname-page>.section-head{align-items:flex-start;flex-direction:column}
+  .saldo-opname-actions{justify-content:flex-start;width:100%}
+  .saldo-opname-period-chip{white-space:normal}
+}
+@media(max-width:620px){
+  .saldo-opname-info-strip{align-items:flex-start;flex-wrap:wrap}
+  .saldo-opname-period-chip{margin-left:50px}
+  .saldo-opname-actions button{flex:1}
+  .saldo-opname-breakdown{padding:10px}
+}
+@media print{
+  .saldo-opname-page{padding:0!important}
+  .saldo-opname-page>.section-head{display:none!important}
+  .saldo-opname-info-strip{display:none!important}
+  .saldo-opname-page .report-period-caption{font-weight:700;font-size:9pt}
+  .saldo-opname-breakdown{padding:0!important;border:0!important}
+  #saldoOpnameTable{min-width:0!important;width:100%!important;table-layout:fixed!important}
+  #saldoOpnameTable th,#saldoOpnameTable td{font-size:6.5pt!important;padding:3px 2px!important}
+  #saldoOpnameTable thead th{position:static!important}
+}
