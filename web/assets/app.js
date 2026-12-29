@@ -1379,7 +1379,7 @@ async function saldoOpnamePage(){
     .map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');
   return '<section class="card page-card report-page saldo-opname-page">'+
     '<div class="report-print-header"><img src="assets/logo_banten.png" alt="Lambang Provinsi Banten"><div class="report-print-heading"><div>PEMERINTAH PROVINSI BANTEN</div><div>BADAN PENDAPATAN DAERAH</div><strong>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</strong><h1>LAPORAN SALDO HASIL STOCK OPNAME</h1><p id="soPrintPeriod">Periode laporan</p></div></div>'+
-    '<div class="section-head"><div><span class="eyebrow">PELAPORAN PERSEDIAAN</span><h2>Saldo Hasil Stock Opname</h2><p>Saldo akhir barang sampai dengan akhir periode, berdasarkan Barang Masuk, Barang Keluar aktif, dan penyesuaian Stock Opname.</p></div><div class="kartu-head-actions"><span class="status-pill" id="soResultCount">0 barang</span><button class="primary" type="button" id="saldoOpnamePrint">Cetak Laporan</button></div></div>'+
+    '<div class="section-head"><div><span class="eyebrow">PELAPORAN PERSEDIAAN</span><h2>Saldo Hasil Stock Opname</h2><p>Saldo akhir barang sampai dengan akhir periode, berdasarkan Barang Masuk, Barang Keluar aktif, dan penyesuaian Stock Opname.</p></div><div class="kartu-head-actions saldo-opname-actions"><span class="status-pill" id="soResultCount">0 barang</span><button class="ghost" type="button" id="saldoOpnameExcel">↓ Ekspor Excel</button><button class="primary" type="button" id="saldoOpnamePrint">▤ Cetak Laporan</button></div></div>'+
     '<div class="report-filter-bar inventory-report-filters saldo-opname-filters">'+
       '<label>Jenis Periode<select id="soPeriodType"><option value="month" selected>Bulanan</option><option value="quarter">Triwulan</option><option value="semester">Semester</option></select></label>'+
       '<label>Periode<select id="soPeriodValue">'+saldoOpnamePeriodOptions('month',month)+'</select></label>'+
@@ -1389,7 +1389,7 @@ async function saldoOpnamePage(){
     '</div>'+
     '<div class="report-period-caption" id="soPeriodCaption">Periode laporan</div>'+
     '<div id="soWarning" class="alert-box warning" style="display:none"></div>'+
-    '<div class="report-summary-grid inventory-report-summary saldo-opname-summary">'+
+    '<div class="saldo-opname-info-strip"><span class="saldo-opname-info-icon">▤</span><div><strong>Ikhtisar saldo persediaan</strong><small>Semua saldo dihitung sampai tanggal terakhir periode. Filter pencarian dan kategori juga diterapkan pada hasil cetak dan ekspor Excel.</small></div><span class="saldo-opname-period-chip" id="soPeriodChip">Periode aktif</span></div><div class="report-summary-grid inventory-report-summary saldo-opname-summary">'+
       '<div class="kartu-summary"><small>Jenis Barang</small><strong id="soTotalItems">0</strong></div>'+
       '<div class="kartu-summary"><small>Barang Diopname</small><strong id="soOpnameItems">0</strong></div>'+
       '<div class="kartu-summary"><small>Transaksi Stock Opname</small><strong id="soOpnameEvents">0</strong></div>'+
@@ -1399,8 +1399,8 @@ async function saldoOpnamePage(){
       '<div class="table-wrap saldo-opname-table-wrap"><table id="saldoOpnameTable"><thead><tr>'+
         '<th>No.</th><th>Kode Barang</th><th>Nama Barang</th><th>Spesifikasi</th><th>Kategori</th><th>Satuan</th>'+
         '<th>Saldo Awal</th><th>Masuk</th><th>Keluar</th><th>Selisih Opname</th><th>Saldo Akhir</th>'+
-        '<th>Tgl. Opname Terakhir</th><th>Stok Fisik</th><th>Nilai Saldo Akhir</th>'+
-      '</tr></thead><tbody></tbody><tfoot><tr><th colspan="13">TOTAL NILAI SALDO AKHIR</th><th id="soTotalFooter">Rp0</th></tr></tfoot></table></div>'+
+        '<th>Tgl. Opname Terakhir</th><th>Stok Fisik</th><th>Status Stok</th><th>Nilai Saldo Akhir</th>'+
+      '</tr></thead><tbody></tbody><tfoot><tr><th colspan="14">TOTAL NILAI SALDO AKHIR</th><th id="soTotalFooter">Rp0</th></tr></tfoot></table></div>'+
       '<p class="report-footnote saldo-opname-footnote">Catatan: kuantitas dari satuan yang berbeda tidak dijumlahkan menjadi satu total. Saldo akhir memperhitungkan transaksi aktif dan penyesuaian Stock Opname sampai tanggal akhir periode. Barang Kuasi tidak ditampilkan karena pengelolaannya menggunakan batch/nomor seri khusus.</p></section></section>';
 }
 function applySaldoOpnameFilter(){
@@ -1490,9 +1490,151 @@ function applySaldoOpnameFilter(){
   $('soResultCount').textContent=visible.length.toLocaleString('id-ID')+' barang';
   const period='Periode '+fmtDate(range.from)+' s.d. '+fmtDate(range.to)+' · Posisi saldo akhir per '+fmtDate(range.to)+' ('+range.label+')';
   $('soPeriodCaption').textContent=period;$('soPrintPeriod').textContent=period;
+  if($('soPeriodChip'))$('soPeriodChip').textContent=range.label;
   const warning=$('soWarning');
   if(warning){warning.style.display=missingLayers?'block':'none';warning.textContent=missingLayers?missingLayers+' barang tidak memiliki lapisan FIFO; nilai saldo akhirnya menggunakan harga terakhir sebagai nilai referensi.':'';}
   const table=$('saldoOpnameTable');if(table){table.dataset.page='1';table.refreshPagination?.()}
+}
+
+
+function exportSaldoOpnameExcel(){
+  const rows=window.__sipbVisibleSaldoOpname||[];
+  if(!window.XLSX){toast('Komponen Excel belum tersedia. Muat ulang SIPB lalu coba lagi.','error');return;}
+  const range=saldoOpnameBuildRange();
+  const periodText=range.label+' · Posisi saldo per '+fmtDate(range.to);
+  const totalValue=rows.reduce((n,r)=>n+(Number(r.endingValue)||0),0);
+  const opnameItems=rows.filter(r=>r.opnameCount>0).length;
+  const totalEvents=rows.reduce((n,r)=>n+(Number(r.opnameCount)||0),0);
+  const totals={
+    Aman:rows.filter(r=>r.status==='Aman').length,
+    Menipis:rows.filter(r=>r.status==='Menipis').length,
+    Habis:rows.filter(r=>r.status==='Habis').length,
+    Diarsipkan:rows.filter(r=>r.status==='Diarsipkan').length
+  };
+  const categories=new Map();
+  rows.forEach(r=>{
+    const name=r.item.kategori?.nama_kategori||'Tanpa Kategori';
+    const current=categories.get(name)||{items:0,opname:0,value:0};
+    current.items++;
+    if(r.opnameCount>0)current.opname++;
+    current.value+=Number(r.endingValue)||0;
+    categories.set(name,current);
+  });
+  const wb=XLSX.utils.book_new();
+  wb.Props={
+    Title:'Laporan Saldo Hasil Stock Opname',
+    Subject:periodText,
+    Author:'UPTD PPD Malingping',
+    Company:'Pemerintah Provinsi Banten',
+    Category:'Laporan Persediaan'
+  };
+  const titleRows=[
+    ['PEMERINTAH PROVINSI BANTEN'],
+    ['BADAN PENDAPATAN DAERAH'],
+    ['UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING'],
+    ['LAPORAN SALDO HASIL STOCK OPNAME'],
+    [periodText],
+    [],
+    ['RINGKASAN LAPORAN'],
+    ['Jenis Barang',rows.length,'Barang Diopname',opnameItems,'Transaksi Opname',totalEvents,'Nilai Saldo Akhir',totalValue],
+    ['Stok Aman',totals.Aman,'Stok Menipis',totals.Menipis,'Stok Habis',totals.Habis,'Barang Diarsipkan',totals.Diarsipkan],
+    [],
+    ['RINCIAN SALDO AKHIR PER BARANG'],
+    ['No.','Kode Barang','Nama Barang','Spesifikasi / Keterangan','Kategori','Satuan','Saldo Awal','Masuk','Keluar','Selisih Opname','Saldo Akhir','Tanggal Opname Terakhir','Stok Fisik Opname Terakhir','Status Stok','Nilai Saldo Akhir']
+  ];
+  const detailRows=rows.map((r,i)=>[
+    i+1,
+    r.item.kode_barang||'',
+    r.item.nama_barang||'',
+    r.item.keterangan||'',
+    r.item.kategori?.nama_kategori||'Tanpa Kategori',
+    r.item.satuan||'',
+    Number(r.openingQty)||0,
+    Number(r.incomingQty)||0,
+    Number(r.outgoingQty)||0,
+    Number(r.adjustmentQty)||0,
+    Number(r.endingQty)||0,
+    r.latestOpname?.tanggal_opname||'',
+    r.latestOpname?Number(r.latestOpname.stok_fisik)||0:'',
+    r.status||'',
+    Number(r.endingValue)||0
+  ]);
+  const ws=XLSX.utils.aoa_to_sheet([...titleRows,...detailRows]);
+  ws['!cols']=[
+    {wch:7},{wch:16},{wch:34},{wch:38},{wch:22},{wch:12},
+    {wch:14},{wch:12},{wch:12},{wch:15},{wch:14},
+    {wch:19},{wch:21},{wch:16},{wch:22}
+  ];
+  ws['!merges']=[
+    {s:{r:0,c:0},e:{r:0,c:14}},
+    {s:{r:1,c:0},e:{r:1,c:14}},
+    {s:{r:2,c:0},e:{r:2,c:14}},
+    {s:{r:3,c:0},e:{r:3,c:14}},
+    {s:{r:4,c:0},e:{r:4,c:14}},
+    {s:{r:6,c:0},e:{r:6,c:14}},
+    {s:{r:10,c:0},e:{r:10,c:14}}
+  ];
+  const headerRow=11,firstDataRow=12,lastDataRow=firstDataRow+detailRows.length-1;
+  ws['!autofilter']={ref:'A'+(headerRow+1)+':O'+(lastDataRow+1)};
+  ws['!freeze']={xSplit:0,ySplit:headerRow+1,topLeftCell:'A'+(headerRow+2),activePane:'bottomLeft',state:'frozen'};
+  ws['!pageSetup']={orientation:'landscape',paperSize:9,fitToWidth:1,fitToHeight:0,scale:0};
+  ws['!margins']={left:0.25,right:0.25,top:0.45,bottom:0.45,header:0.2,footer:0.2};
+  ws['!printOptions']={horizontalCentered:true,verticalCentered:false};
+  ws['!printArea']='A1:O'+(lastDataRow+1);
+  const qtyCols=[6,7,8,9,10,12];
+  for(let i=0;i<detailRows.length;i++){
+    const rowNo=firstDataRow+i;
+    qtyCols.forEach(col=>{
+      const cell=ws[XLSX.utils.encode_cell({r:rowNo,c:col})];
+      if(cell&&typeof cell.v==='number')cell.z='#,##0;[Red]-#,##0;–';
+    });
+    const valueCell=ws[XLSX.utils.encode_cell({r:rowNo,c:14})];
+    if(valueCell)valueCell.z='"Rp" #,##0;[Red]("Rp" #,##0);–';
+    const dateCell=ws[XLSX.utils.encode_cell({r:rowNo,c:11})];
+    if(dateCell&&dateCell.v)dateCell.z='dd/mm/yyyy';
+  }
+  const summaryValueCell=ws['H8'];
+  if(summaryValueCell)summaryValueCell.z='"Rp" #,##0;[Red]("Rp" #,##0);–';
+  XLSX.utils.book_append_sheet(wb,ws,'Rincian Saldo');
+  const summaryRows=[
+    ['PEMERINTAH PROVINSI BANTEN'],
+    ['BADAN PENDAPATAN DAERAH'],
+    ['UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING'],
+    ['RINGKASAN SALDO HASIL STOCK OPNAME'],
+    [periodText],
+    [],
+    ['INDIKATOR','JUMLAH / NILAI'],
+    ['Jenis Barang',rows.length],
+    ['Barang Diopname',opnameItems],
+    ['Transaksi Stock Opname',totalEvents],
+    ['Nilai Saldo Akhir',totalValue],
+    [],
+    ['STATUS STOK','JUMLAH BARANG'],
+    ['Aman',totals.Aman],
+    ['Menipis',totals.Menipis],
+    ['Habis',totals.Habis],
+    ['Diarsipkan',totals.Diarsipkan],
+    [],
+    ['REKAP KATEGORI','JENIS BARANG','BARANG DIOPNAME','NILAI SALDO AKHIR']
+  ];
+  [...categories.entries()].sort((a,b)=>idCollator.compare(a[0],b[0])).forEach(([name,v])=>summaryRows.push([name,v.items,v.opname,v.value]));
+  const summary=XLSX.utils.aoa_to_sheet(summaryRows);
+  summary['!cols']=[{wch:38},{wch:20},{wch:22},{wch:24}];
+  summary['!merges']=[
+    {s:{r:0,c:0},e:{r:0,c:3}},
+    {s:{r:1,c:0},e:{r:1,c:3}},
+    {s:{r:2,c:0},e:{r:2,c:3}},
+    {s:{r:3,c:0},e:{r:3,c:3}},
+    {s:{r:4,c:0},e:{r:4,c:3}}
+  ];
+  summary['!pageSetup']={orientation:'portrait',paperSize:9,fitToWidth:1,fitToHeight:1,scale:0};
+  summary['!margins']={left:0.35,right:0.35,top:0.5,bottom:0.5,header:0.2,footer:0.2};
+  ['B11','D20'].forEach(ref=>{if(summary[ref])summary[ref].z='"Rp" #,##0;[Red]("Rp" #,##0);–'});
+  for(let r=19;r<summaryRows.length;r++){const c=summary[XLSX.utils.encode_cell({r,c:3})];if(c)c.z='"Rp" #,##0;[Red]("Rp" #,##0);–';}
+  XLSX.utils.book_append_sheet(wb,summary,'Ringkasan');
+  const year=range.from.slice(0,4),safe=range.label.replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
+  XLSX.writeFile(wb,'Laporan_Saldo_Stock_Opname_'+safe+'_'+year+'.xlsx',{compression:true});
+  toast('Excel berhasil dibuat: '+rows.length.toLocaleString('id-ID')+' baris rincian.');
 }
 
 function exportRemainingStockExcel(){
@@ -2100,6 +2242,7 @@ function bind(page){
     });
     ['soPeriodValue','soYear','soCategory'].forEach(id=>$(id)?.addEventListener('change',apply));
     $('soSearch')?.addEventListener('input',apply);
+    $('saldoOpnameExcel')?.addEventListener('click',exportSaldoOpnameExcel);
     $('saldoOpnamePrint')?.addEventListener('click',()=>window.print());
     apply();
   }
