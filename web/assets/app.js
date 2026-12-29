@@ -848,7 +848,7 @@ async function barangMasukForm(){
     fetchAllSipbRows('barang','id,nama_barang,satuan,kategori_id,tipe,merk,kode_barang,keterangan,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),
     fetchAllSipbRows('kategori','*',q=>q.order('nama_kategori').order('id',{ascending:true}))
   ]);
-  return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">PENERIMAAN</span><h2>Rekam Barang Masuk</h2><p>Stok, transaksi penerimaan, dan batch Kuasi disimpan atomik. Untuk memperbaiki penerimaan yang sudah tersimpan, buka Riwayat Transaksi lalu pilih Koreksi Penerimaan.</p></div><div class="actions"><button type="button" class="ghost" data-page="riwayat">Riwayat & Koreksi</button><button class="ghost" id="backMasuk">← Kembali</button></div></div><div class="form-grid">
+  return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">PENERIMAAN</span><h2>Rekam Barang Masuk</h2><p>Stok, transaksi penerimaan, dan batch Kuasi disimpan atomik. Untuk memperbaiki penerimaan yang sudah tersimpan, buka Riwayat Transaksi lalu pilih Koreksi Penerimaan.</p></div><div class="actions"><button type="button" class="primary" id="bulkMasuk">＋ Input Massal per Kategori</button><button type="button" class="ghost" data-page="riwayat">Riwayat & Koreksi</button><button class="ghost" id="backMasuk">← Kembali</button></div></div><div class="form-grid">
   <label>Barang yang sudah ada <select id="m_barang">${canCreate?'<option value="">＋ Barang baru</option>':''}${items.map(x=>`<option value="${x.id}" data-kode="${esc(x.kode_barang||'')}" data-kuasi="${String(x.kategori?.nama_kategori||'').toLowerCase().includes('kuasi')?'1':'0'}" data-kategori="${x.kategori_id||''}" data-satuan="${esc(x.satuan||'')}" data-tipe="${esc(x.tipe||'')}" data-merk="${esc(x.merk||'')}">${esc(x.nama_barang)} — ${esc(x.kode_barang||'Tanpa Kode')} · ${esc(x.satuan||'-')}</option>`).join('')}</select></label>
   <label>Kode Barang <input id="m_kode" maxlength="80" placeholder="Contoh: 01.01.01.001"><small class="field-hint">Barang lama ditampilkan otomatis; barang baru dapat diisi di sini.</small></label>
   <label${canCreate?'':' style="display:none"'}>Nama Barang Baru <input id="m_nama" placeholder="Isi jika memilih Barang baru"></label>
@@ -861,6 +861,164 @@ async function barangMasukForm(){
   <label class="field-wide">Keterangan / Spesifikasi <textarea id="m_keterangan" rows="3" maxlength="500" placeholder="Contoh: ukuran, warna, model, jenis, bahan, atau keterangan lain untuk membedakan nama barang yang sama"></textarea><small class="field-hint">Keterangan ini melekat pada transaksi Barang Masuk, bukan Data Barang.</small></label>
   </div><div id="masukKuasi" class="kuasi-box" style="display:none"><strong>📑 Batch Kuasi</strong><span>Isi rentang nomor seri yang diterima. Jumlah harus sama dengan rentang.</span><div class="form-grid"><label>No. Dus <input id="m_dus" placeholder="Contoh: 411"></label><label>No. Seri Awal <input id="m_awal" placeholder="A-001"></label><label>No. Seri Akhir <input id="m_akhir" placeholder="A-100"></label></div></div><div class="form-actions"><button class="primary" id="saveMasuk">Rekam & Tambah Stok</button><button class="ghost" id="cancelMasuk">Batal</button></div></section>`;
 }
+
+async function barangMasukBatchForm(){
+  const items=await fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,kategori_id,harga_terakhir,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true}));
+  const categoryMap=new Map();
+  (items||[]).forEach(item=>{
+    const id=Number(item.kategori_id);
+    if(!id)return;
+    const name=item.kategori?.nama_kategori||'Tanpa Kategori';
+    const group=categoryMap.get(id)||{id,name,items:[]};
+    group.items.push(item);
+    categoryMap.set(id,group);
+  });
+  const groups=[...categoryMap.values()].sort((a,b)=>idCollator.compare(a.name,b.name));
+  window.__sipbBatchReceiptGroups=groups;
+  return '<section class="card page-card bulk-receipt-page">'+
+    '<div class="section-head"><div><span class="eyebrow">PENERIMAAN MASSAL</span><h2>Barang Masuk per Kategori</h2><p>Pilih satu kategori, satu tanggal penerimaan, lalu isi jumlah dan harga untuk semua barang yang masuk pada hari tersebut.</p></div><div class="actions"><button type="button" class="ghost" id="cancelMasukBatch">← Kembali ke Barang Masuk</button></div></div>'+
+    '<div class="bulk-receipt-guidance"><strong>Petunjuk:</strong> daftar barang akan otomatis menampilkan semua Master Barang aktif dari kategori yang dipilih. Isi jumlah pada barang yang diterima; barang yang tidak masuk biarkan kosong atau 0. Setiap barang tetap dibuat sebagai transaksi Barang Masuk tersendiri.</div>'+
+    '<div class="form-grid bulk-receipt-common-fields">'+
+      '<label>Kategori Barang<select id="mbKategori"><option value="">— Pilih kategori —</option>'+groups.map(g=>'<option value="'+g.id+'">'+esc(g.name)+' ('+g.items.length+' jenis)</option>').join('')+'</select></label>'+
+      '<label>Tanggal Masuk<div class="date-entry"><input id="mbTanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="'+isoDateToDMY(localDate())+'" required><button type="button" class="ghost date-picker-trigger" data-date-picker="mbTanggal" title="Pilih tanggal" aria-label="Pilih tanggal masuk">▦</button><input class="native-date-picker" id="mbTanggal_picker" type="date" tabindex="-1" aria-hidden="true"></div><small class="field-hint">Tanggal yang sama akan digunakan untuk seluruh barang.</small></label>'+
+      '<label>Sumber Dana<select id="mbSumber"><option>APBD</option><option>APBN</option><option>Lainnya</option></select></label>'+
+      '<label>Nama Penyerah<input id="mbPenyerah" value="Pihak ke Tiga" required></label>'+
+      '<label>Nama Penerima<input id="mbPenerima" value="'+esc(profile?.nama_lengkap||'')+'" required></label>'+
+    '</div>'+
+    '<div class="bulk-receipt-toolbar"><div><strong>Daftar barang dalam kategori</strong><small id="mbCategoryDescription">Pilih kategori untuk memuat daftar barang.</small></div><div class="bulk-receipt-search"><span>⌕</span><input id="mbSearch" type="search" placeholder="Cari nama, kode, atau spesifikasi barang..." disabled></div></div>'+
+    '<div id="mbKuasiHint" class="alert-box" style="display:none"><strong>Kategori Kuasi:</strong> isi nomor dus dan rentang seri pada setiap baris yang diterima. Jumlah harus sama dengan rentang nomor seri.</div>'+
+    '<div id="mbItemsArea" class="bulk-receipt-items-area"><div class="bulk-receipt-empty">Pilih kategori terlebih dahulu untuk menampilkan barang.</div></div>'+
+    '<div class="bulk-receipt-summary"><div><small>Jenis barang terisi</small><strong id="mbItemCount">0</strong></div><div><small>Total kuantitas</small><strong id="mbTotalQty">0</strong></div><div><small>Estimasi nilai penerimaan</small><strong id="mbTotalValue">Rp0</strong></div></div>'+
+    '<div class="form-actions"><button type="button" class="primary" id="saveMasukBatch" disabled>Rekam Semua Barang & Tambah Stok</button><button type="button" class="ghost" id="cancelMasukBatchBottom">Batal</button></div>'+
+    '<p class="field-hint">Penyimpanan dilakukan sekaligus. Bila salah satu barang tidak valid, seluruh batch dibatalkan dan tidak ada stok yang berubah.</p></section>';
+}
+function bulkReceiptRows(items,isKuasi){
+  const rows=(items||[]).map((item,index)=>{
+    const search=[item.kode_barang,item.nama_barang,item.keterangan,item.satuan].join(' ');
+    return '<tr data-barang-id="'+Number(item.id)+'" data-search="'+esc(search)+'">'+
+      '<td class="bulk-receipt-item"><strong>'+esc(item.nama_barang||'-')+'</strong><small>'+esc(item.kode_barang||'Tanpa Kode')+' · '+esc(item.satuan||'-')+'</small>'+(item.keterangan?'<span>'+esc(item.keterangan)+'</span>':'')+'</td>'+
+      '<td><input class="mbJumlah" type="text" inputmode="numeric" autocomplete="off" data-number-format="integer" placeholder="0" aria-label="Jumlah masuk '+esc(item.nama_barang)+'"></td>'+
+      '<td><input class="mbHarga" type="text" inputmode="numeric" autocomplete="off" data-number-format="integer" value="'+formatAngka(item.harga_terakhir||0)+'" aria-label="Harga satuan '+esc(item.nama_barang)+'"></td>'+
+      (isKuasi?'<td><input class="mbDus" type="text" placeholder="No. dus"></td><td><input class="mbAwal" type="text" placeholder="A-001"></td><td><input class="mbAkhir" type="text" placeholder="A-100"></td>':'')+
+      '<td><input class="mbKeterangan" type="text" maxlength="500" placeholder="Opsional"></td></tr>';
+  }).join('');
+  const count=isKuasi?7:4;
+  return '<div class="bulk-receipt-table-wrap"><table id="mbItemsTable"><thead><tr><th>Nama Barang / Kode / Satuan</th><th>Jumlah Masuk</th><th>Harga Satuan (Rp)</th>'+(isKuasi?'<th>No. Dus</th><th>Seri Awal</th><th>Seri Akhir</th>':'')+'<th>Keterangan</th></tr></thead><tbody>'+ (rows||emptyRow(count)) +'</tbody></table></div>';
+}
+async function bindMasukBatchForm(){
+  bindDMYDateInput($('mbTanggal'));
+  bindCalendarDatePicker('mbTanggal');
+  const groups=window.__sipbBatchReceiptGroups||[];
+  const area=$('mbItemsArea'),category=$('mbKategori'),search=$('mbSearch'),save=$('saveMasukBatch');
+  $('cancelMasukBatch').onclick=()=>renderApp('barang_masuk');
+  $('cancelMasukBatchBottom').onclick=()=>renderApp('barang_masuk');
+  const calculate=()=>{
+    const rows=[...(area.querySelectorAll('tr[data-barang-id]')||[])];
+    let selected=0,totalQty=0,totalValue=0;
+    rows.forEach(row=>{
+      const qty=parseAngka(row.querySelector('.mbJumlah')?.value||'');
+      const price=parseAngka(row.querySelector('.mbHarga')?.value||'');
+      const subtotal=qty>0?qty*price:0;
+      if(qty>0)selected++;
+      totalQty+=qty>0?qty:0;
+      totalValue+=subtotal;
+      const amount=row.querySelector('.mbSubtotal');
+      if(amount)amount.textContent=rupiah(subtotal);
+    });
+    $('mbItemCount').textContent=selected.toLocaleString('id-ID');
+    $('mbTotalQty').textContent=totalQty.toLocaleString('id-ID');
+    $('mbTotalValue').textContent=rupiah(totalValue);
+    save.disabled=selected===0;
+  };
+  const filterRows=()=>{
+    const query=search.value||'';
+    let shown=0;
+    area.querySelectorAll('tr[data-barang-id]').forEach(row=>{
+      const ok=matchesSearch(row.dataset.search||'',query);
+      row.style.display=ok?'':'none';
+      if(ok)shown++;
+    });
+    const total=category.value?groups.find(g=>String(g.id)===category.value)?.items.length||0:0;
+    $('mbCategoryDescription').textContent=category.value
+      ?shown.toLocaleString('id-ID')+' dari '+total.toLocaleString('id-ID')+' jenis barang ditampilkan. Isi hanya barang yang benar-benar diterima.'
+      :'Pilih kategori untuk memuat daftar barang.';
+  };
+  const renderCategory=()=>{
+    const group=groups.find(g=>String(g.id)===String(category.value));
+    search.disabled=!group;
+    search.value='';
+    if(!group){
+      area.innerHTML='<div class="bulk-receipt-empty">Pilih kategori terlebih dahulu untuk menampilkan barang.</div>';
+      $('mbKuasiHint').style.display='none';
+      $('mbCategoryDescription').textContent='Pilih kategori untuk memuat daftar barang.';
+      calculate();
+      return;
+    }
+    const isKuasi=/kuasi/i.test(group.name);
+    area.innerHTML=bulkReceiptRows(group.items,isKuasi);
+    $('mbKuasiHint').style.display=isKuasi?'block':'none';
+    filterRows();
+    area.querySelectorAll('.mbJumlah,.mbHarga').forEach(input=>input.addEventListener('input',calculate));
+    calculate();
+  };
+  category.addEventListener('change',renderCategory);
+  search.addEventListener('input',filterRows);
+  save.onclick=async()=>{
+    const kategoriId=Number(category.value);
+    if(!kategoriId)return toast('Pilih kategori barang terlebih dahulu.','error');
+    const tanggal=dateInputToISO($('mbTanggal').value);
+    if(!tanggal)return toast('Tanggal Masuk wajib diisi dengan format DD/MM/YYYY yang benar.','error');
+    const penyerah=$('mbPenyerah').value.trim(),penerima=$('mbPenerima').value.trim();
+    if(!penyerah)return toast('Nama penyerah wajib diisi.','error');
+    if(!penerima)return toast('Nama penerima wajib diisi.','error');
+    const group=groups.find(g=>Number(g.id)===kategoriId);
+    const isKuasi=/kuasi/i.test(group?.name||'');
+    const items=[];
+    for(const row of area.querySelectorAll('tr[data-barang-id]')){
+      const qtyRaw=String(row.querySelector('.mbJumlah')?.value||'').trim();
+      const jumlah=parseAngka(qtyRaw);
+      if(!qtyRaw||jumlah===0)continue;
+      if(!Number.isInteger(jumlah)||jumlah<1)return toast('Jumlah masuk harus bilangan bulat positif pada semua baris terisi.','error');
+      const harga=parseAngka(row.querySelector('.mbHarga')?.value||'');
+      if(!Number.isFinite(harga)||harga<0)return toast('Harga satuan tidak valid.','error');
+      const item={
+        barang_id:Number(row.dataset.barangId),
+        jumlah,
+        harga_satuan:harga,
+        keterangan:row.querySelector('.mbKeterangan')?.value.trim()||null
+      };
+      if(item.keterangan&&item.keterangan.length>500)return toast('Keterangan maksimal 500 karakter.','error');
+      if(isKuasi){
+        item.nomor_dus=row.querySelector('.mbDus')?.value.trim()||null;
+        item.nomor_awal=row.querySelector('.mbAwal')?.value.trim()||null;
+        item.nomor_akhir=row.querySelector('.mbAkhir')?.value.trim()||null;
+        if(!item.nomor_dus||!item.nomor_awal||!item.nomor_akhir)return toast('No. Dus, Seri Awal, dan Seri Akhir wajib diisi untuk setiap barang Kuasi yang diterima.','error');
+      }
+      items.push(item);
+    }
+    if(!items.length)return toast('Isi jumlah masuk pada minimal satu jenis barang.','error');
+    if(items.length>100)return toast('Maksimal 100 jenis barang dalam satu batch.','error');
+    save.disabled=true;save.textContent='Menyimpan '+items.length+' barang...';
+    try{
+      const result=await client.rpc('record_barang_masuk_batch',{
+        p_kategori_id:kategoriId,
+        p_items:items,
+        p_sumber_dana:$('mbSumber').value,
+        p_tanggal:tanggal,
+        p_nama_penyerah:penyerah,
+        p_nama_penerima:penerima
+      });
+      if(result.error)throw result.error;
+      const count=Number(result.data?.count)||items.length;
+      toast('Berhasil merekam '+count+' jenis barang masuk sekaligus. Seluruh stok dan FIFO diperbarui.');
+      renderApp('barang_masuk');
+    }catch(error){
+      save.disabled=false;save.textContent='Rekam Semua Barang & Tambah Stok';
+      fail(error);
+    }
+  };
+}
+
 async function barangKeluarForm(){const [items,pegawai]=await Promise.all([fetchAllSipbRows('barang','id,kode_barang,nama_barang,keterangan,satuan,sisa,kategori:kategori_id(id,nama_kategori)',q=>q.eq('is_archived',false).order('nama_barang',{ascending:true}).order('keterangan',{ascending:true,nullsFirst:false}).order('kode_barang',{ascending:true,nullsFirst:false}).order('id',{ascending:true})),fetchAllSipbRows('pegawai','id,nama_pegawai,nip,status_pegawai,jabatan,unit_kerja',q=>q.order('nama_pegawai').order('id',{ascending:true}))]);return `<section class="card page-card"><div class="section-head"><div><span class="eyebrow">DISTRIBUSI</span><h2>Rekam Barang Keluar</h2><p>Stok akan dikurangi setelah seluruh item lolos validasi.</p></div><button class="ghost" id="backKeluar">← Kembali</button></div><div class="form-grid"><label>Tanggal Keluar <div class="date-entry"><input id="k_tanggal" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY" value="${isoDateToDMY(localDate())}" required><button type="button" class="ghost date-picker-trigger" data-date-picker="k_tanggal" title="Pilih tanggal" aria-label="Pilih tanggal keluar">▦</button><input class="native-date-picker" id="k_tanggal_picker" type="date" tabindex="-1" aria-hidden="true"></div><small class="field-hint">Format DD/MM/YYYY. Ketik tanggal atau pilih melalui ikon kalender.</small></label><label>Penyerah (Gudang) <select id="k_penyerah"><option value="">- Pilih penyerah -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penyerah <input id="k_penyerah_jabatan" readonly></label><label>NIP Penyerah <input id="k_penyerah_nip" readonly></label><label>Penerima (Pemohon) <select id="k_penerima"><option value="">- Pilih pegawai -</option>${pegawai.map(p=>`<option value="${esc(p.nama_pegawai)}" data-nip="${esc(p.nip||'')}" data-jabatan="${esc(p.jabatan||'')}" data-status="${esc(p.status_pegawai||'')}">${esc(p.nama_pegawai)}</option>`).join('')}</select></label><label>Jabatan Penerima <input id="k_jabatan" readonly></label><label>NIP Penerima <input id="k_nip" readonly></label><label>Tujuan / Ruangan <input id="k_tujuan" placeholder="Otomatis dari Unit Kerja/Ruangan Penerima; dapat diedit" required></label></div><div class="section-head compact"><div><h3>Daftar Barang</h3><p>Tambahkan satu atau beberapa item.</p></div><button class="ghost" id="addItemKeluar">＋ Tambah Item</button></div><div id="keluarItems"></div><div class="form-actions"><button class="primary" id="saveKeluar">Rekam Transaksi & Kurangi Stok</button><button class="ghost" id="cancelKeluar">Batal</button></div></section>`}
 
 function keluarItemRow(items){
@@ -2939,6 +3097,14 @@ async function bindMasukForm(){
   const existingGoods=await fetchAllSipbRows('barang','id,kode_barang,nama_barang');
   $('backMasuk').onclick=()=>renderApp('dashboard');
   $('cancelMasuk').onclick=()=>renderApp('dashboard');
+  $('bulkMasuk')?.addEventListener('click',async()=>{
+    try{
+      $('content').innerHTML=loading('Memuat daftar barang per kategori...');
+      $('content').innerHTML=await barangMasukBatchForm();
+      bindMasukBatchForm();
+      enhanceTables($('content'));
+    }catch(error){fail(error)}
+  });
   const toggle=()=>{
     const sel=$('m_barang'), opt=sel.selectedOptions[0];
     const isNew=!sel.value;
