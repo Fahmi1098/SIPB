@@ -1499,62 +1499,38 @@ function applyLaporanFilter(){
 
 
 
-function saldoOpnamePeriodOptions(type, selected='1'){
-  const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  const options=type==='month'
-    ?months.map((name,i)=>({value:String(i+1),label:name+' (Jan–'+name.slice(0,3)+')'}))
-    :type==='quarter'
-      ?[{value:'1',label:'Triwulan I (Jan–Mar)'},{value:'2',label:'Triwulan II (Jan–Jun kumulatif)'},{value:'3',label:'Triwulan III (Jan–Sep kumulatif)'},{value:'4',label:'Triwulan IV (Jan–Des kumulatif)'}]
-      :[{value:'1',label:'Semester I (Jan–Jun)'},{value:'2',label:'Semester II (Jan–Des kumulatif)'}];
-  return options.map(o=>'<option value="'+o.value+'" '+(String(o.value)===String(selected)?'selected':'')+'>'+o.label+'</option>').join('');
-}
 function saldoOpnameBuildRange(){
-  const type=$('soPeriodType')?.value||'month';
-  const year=Number($('soYear')?.value)||new Date().getFullYear();
-  const value=Math.max(1,Number($('soPeriodValue')?.value)||1);
-  const startMonth=1;
-  let endMonth=12,label='Tahun '+year;
-  const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  if(type==='month'){
-    endMonth=Math.min(12,value);
-    label=months[endMonth-1]+' '+year+' (Kumulatif Januari–'+months[endMonth-1]+')';
-  }else if(type==='quarter'){
-    const quarter=Math.min(4,value);endMonth=quarter*3;
-    label='Triwulan '+['I','II','III','IV'][quarter-1]+' Tahun '+year+' (Kumulatif Januari–'+months[endMonth-1]+')';
-  }else{
-    const semester=Math.min(2,value);endMonth=semester===1?6:12;
-    label='Semester '+(semester===1?'I':'II')+' Tahun '+year+' (Kumulatif Januari–'+months[endMonth-1]+')';
-  }
-  const from=reportDateISO(new Date(year,startMonth-1,1));
-  const to=reportDateISO(new Date(year,endMonth,0));
-  return {from,to,label};
+  const from=$('soFrom')?.value||'';
+  const to=$('soTo')?.value||'';
+  if(!from||!to)return {from,to,label:'Tanggal awal dan tanggal akhir belum lengkap',valid:false,error:'Silakan isi Tanggal Awal dan Tanggal Akhir.'};
+  if(from>to)return {from,to,label:'Rentang tanggal tidak valid',valid:false,error:'Tanggal Awal tidak boleh lebih besar daripada Tanggal Akhir.'};
+  return {from,to,label:'Tanggal '+fmtDate(from)+' s.d. '+fmtDate(to),valid:true};
 }
 async function saldoOpnamePage(){
   await laporanPage();
   const data=window.__sipbInventoryReportData;
   if(!data)throw new Error('Sumber data laporan persediaan tidak tersedia.');
-  const now=new Date(),year=now.getFullYear(),month=String(now.getMonth()+1);
+  const now=new Date(),today=reportDateISO(now),defaultFrom=reportDateISO(new Date(now.getFullYear(),0,1));
   const categoryOptions=(data.categories||[]).filter(([id,name])=>! /kuasi/i.test(String(name||'')))
     .map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');
   return '<section class="card page-card report-page saldo-opname-page">'+
     '<div class="report-print-header"><img src="assets/logo_banten.png" alt="Lambang Provinsi Banten"><div class="report-print-heading"><div>PEMERINTAH PROVINSI BANTEN</div><div>BADAN PENDAPATAN DAERAH</div><strong>UPTD PENGELOLAAN PENDAPATAN DAERAH MALINGPING</strong><h1>LAPORAN SALDO HASIL STOCK OPNAME</h1><p id="soPrintPeriod">Periode laporan</p></div></div>'+
-    '<div class="section-head"><div><span class="eyebrow">PELAPORAN PERSEDIAAN</span><h2>Saldo Hasil Stock Opname</h2><p>Laporan kumulatif tahun berjalan: seluruh Barang Masuk, Barang Keluar aktif, dan penyesuaian Stock Opname sejak 1 Januari sampai akhir periode yang dipilih.</p></div><div class="kartu-head-actions saldo-opname-actions"><span class="status-pill" id="soResultCount">0 barang</span><button class="ghost" type="button" id="saldoOpnameExcel">↓ Ekspor Excel</button><button class="primary" type="button" id="saldoOpnamePrint">▤ Cetak Laporan</button></div></div>'+
+    '<div class="section-head"><div><span class="eyebrow">PELAPORAN PERSEDIAAN</span><h2>Saldo Hasil Stock Opname</h2><p>Laporan posisi persediaan berdasarkan rentang tanggal yang Anda tentukan sendiri.</p></div><div class="kartu-head-actions saldo-opname-actions"><span class="status-pill" id="soResultCount">0 barang</span><button class="ghost" type="button" id="saldoOpnameExcel">↓ Ekspor Excel</button><button class="primary" type="button" id="saldoOpnamePrint">▤ Cetak Laporan</button></div></div>'+
     '<div class="report-filter-bar inventory-report-filters saldo-opname-filters">'+
-      '<label>Jenis Periode<select id="soPeriodType"><option value="month" selected>Bulanan</option><option value="quarter">Triwulan</option><option value="semester">Semester</option></select></label>'+
-      '<label>Periode<select id="soPeriodValue">'+saldoOpnamePeriodOptions('month',month)+'</select></label>'+
-      '<label>Tahun<input id="soYear" type="number" min="2000" max="2100" value="'+year+'"></label>'+
+      '<label>Tanggal Awal<input id="soFrom" type="date" value="'+defaultFrom+'"></label>'+
+      '<label>Tanggal Akhir<input id="soTo" type="date" value="'+today+'"></label>'+
       '<div class="search-box"><span aria-hidden="true">⌕</span><input id="soSearch" type="search" placeholder="Cari kode, nama, atau spesifikasi barang..."></div>'+
       '<label>Kategori<select id="soCategory"><option value="">Semua kategori</option>'+categoryOptions+'</select></label>'+
     '</div>'+
     '<div class="report-period-caption" id="soPeriodCaption">Periode laporan</div>'+
     '<div id="soWarning" class="alert-box warning" style="display:none"></div>'+
-    '<div class="saldo-opname-info-strip"><span class="saldo-opname-info-icon">▤</span><div><strong>Ikhtisar saldo persediaan</strong><small>Perhitungan bersifat kumulatif sejak 1 Januari sampai tanggal akhir periode. Saldo awal menunjukkan posisi sebelum 1 Januari; transaksi Masuk, Keluar, dan Selisih Opname mencakup seluruh bulan/triwulan sebelumnya. Filter pencarian dan kategori juga diterapkan pada hasil cetak dan ekspor Excel.</small></div><span class="saldo-opname-period-chip" id="soPeriodChip">Periode aktif</span></div><div class="report-summary-grid inventory-report-summary saldo-opname-summary">'+
+    '<div class="saldo-opname-info-strip"><span class="saldo-opname-info-icon">▤</span><div><strong>Ikhtisar saldo persediaan</strong><small>Saldo Awal menunjukkan posisi sebelum Tanggal Awal. Masuk, Keluar, dan Selisih Opname hanya menghitung transaksi dalam rentang Tanggal Awal sampai Tanggal Akhir. Saldo Akhir menunjukkan posisi stok pada Tanggal Akhir. Pengaturan tanggal juga diterapkan pada hasil cetak dan ekspor Excel.</small></div><span class="saldo-opname-period-chip" id="soPeriodChip">Periode aktif</span></div><div class="report-summary-grid inventory-report-summary saldo-opname-summary">'+
       '<div class="kartu-summary"><small>Jenis Barang</small><strong id="soTotalItems">0</strong></div>'+
       '<div class="kartu-summary"><small>Barang Diopname</small><strong id="soOpnameItems">0</strong></div>'+
       '<div class="kartu-summary"><small>Transaksi Stock Opname</small><strong id="soOpnameEvents">0</strong></div>'+
       '<div class="kartu-summary"><small>Nilai Saldo Akhir</small><strong id="soEndingValue">Rp0</strong></div>'+
     '</div>'+
-    '<section class="report-detail-breakdown saldo-opname-breakdown"><div class="section-head"><div><h3>Rincian Saldo Akhir per Barang</h3><p>Saldo akhir merupakan posisi persediaan pada tanggal terakhir periode yang dipilih. Hasil fisik menampilkan opname terakhir yang tercatat sejak 1 Januari sampai akhir periode.</p></div></div>'+
+    '<section class="report-detail-breakdown saldo-opname-breakdown"><div class="section-head"><div><h3>Rincian Saldo Akhir per Barang</h3><p>Saldo akhir merupakan posisi persediaan pada tanggal terakhir periode yang dipilih. Hasil fisik menampilkan opname terakhir yang tercatat dalam rentang tanggal yang dipilih.</p></div></div>'+
       '<div class="table-wrap saldo-opname-table-wrap"><table id="saldoOpnameTable"><thead><tr>'+
         '<th>No.</th><th>Kode Barang</th><th>Nama Barang</th><th>Spesifikasi</th><th>Kategori</th><th>Satuan</th>'+
         '<th>Saldo Awal</th><th>Masuk</th><th>Keluar</th><th>Selisih Opname</th><th>Saldo Akhir</th>'+
@@ -1565,7 +1541,22 @@ async function saldoOpnamePage(){
 function applySaldoOpnameFilter(){
   const data=window.__sipbInventoryReportData;
   if(!data)return;
-  const range=saldoOpnameBuildRange(),search=$('soSearch')?.value||'',category=$('soCategory')?.value||'';
+  const range=saldoOpnameBuildRange();
+  if(!range.valid){
+    window.__sipbVisibleSaldoOpname=[];
+    const body=$('saldoOpnameTable')?.tBodies?.[0];
+    if(body)body.innerHTML=emptyRow(15);
+    ['soTotalItems','soOpnameItems','soOpnameEvents'].forEach(id=>{if($(id))$(id).textContent='0';});
+    ['soEndingValue','soTotalFooter'].forEach(id=>{if($(id))$(id).textContent='Rp0';});
+    if($('soResultCount'))$('soResultCount').textContent='0 barang';
+    if($('soPeriodCaption'))$('soPeriodCaption').textContent=range.label;
+    if($('soPrintPeriod'))$('soPrintPeriod').textContent=range.label;
+    if($('soPeriodChip'))$('soPeriodChip').textContent='Tanggal belum valid';
+    const warning=$('soWarning');
+    if(warning){warning.style.display='block';warning.textContent=range.error;}
+    return;
+  }
+  const search=$('soSearch')?.value||'',category=$('soCategory')?.value||'';
   const visible=[];
   let totalOpnameEvents=0,missingLayers=0;
   (data.barang||[]).forEach(item=>{
@@ -1661,6 +1652,7 @@ function exportSaldoOpnameExcel(){
   const rows=window.__sipbVisibleSaldoOpname||[];
   if(!window.XLSX){toast('Komponen Excel belum tersedia. Muat ulang SIPB lalu coba lagi.','error');return;}
   const range=saldoOpnameBuildRange();
+  if(!range.valid){toast(range.error,'error');return;}
   const periodText=range.label+' · Posisi saldo per '+fmtDate(range.to);
   const totalValue=rows.reduce((n,r)=>n+(Number(r.endingValue)||0),0);
   const opnameItems=rows.filter(r=>r.opnameCount>0).length;
@@ -2395,12 +2387,7 @@ function renderDashboardCharts(){
 function bind(page){
   if(page==='saldo_opname'){
     const apply=()=>applySaldoOpnameFilter();
-    const type=$('soPeriodType'),value=$('soPeriodValue');
-    type?.addEventListener('change',()=>{
-      if(value)value.innerHTML=saldoOpnamePeriodOptions(type.value,'1');
-      apply();
-    });
-    ['soPeriodValue','soYear','soCategory'].forEach(id=>$(id)?.addEventListener('change',apply));
+    ['soFrom','soTo','soCategory'].forEach(id=>$(id)?.addEventListener('change',apply));
     $('soSearch')?.addEventListener('input',apply);
     $('saldoOpnameExcel')?.addEventListener('click',exportSaldoOpnameExcel);
     $('saldoOpnamePrint')?.addEventListener('click',()=>window.print());
