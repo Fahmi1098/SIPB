@@ -6593,3 +6593,48 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
   .bulk-receipt-search{max-width:none}
   .bulk-receipt-page>.section-head{flex-direction:column}
 }
+
+
+/* Kartu Persediaan: compact and aligned mutation history table */
+.kartu-mutasi-wrap{
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  border:1px solid var(--line,#DFE7EF);
+  border-radius:10px;
+}
+.kartu-mutasi-table{
+  width:100%;
+  min-width:900px;
+  table-layout:fixed;
+  border-collapse:separate;
+  border-spacing:0;
+}
+.kartu-mutasi-table th,
+.kartu-mutasi-table td{
+  padding:10px 11px;
+  vertical-align:middle;
+  line-height:1.45;
+}
+.kartu-mutasi-table th:nth-child(1){width:54px;text-align:center}
+.kartu-mutasi-table th:nth-child(2){width:112px}
+.kartu-mutasi-table th:nth-child(3){width:112px}
+.kartu-mutasi-table th:nth-child(4){width:36%}
+.kartu-mutasi-table th:nth-child(5){width:160px}
+.kartu-mutasi-table th:nth-child(6),
+.kartu-mutasi-table th:nth-child(7),
+.kartu-mutasi-table th:nth-child(8){width:92px}
+.kartu-mutasi-table td:nth-child(1){text-align:center;color:var(--muted,#64748b)}
+.kartu-mutasi-table td:nth-child(2),
+.kartu-mutasi-table td:nth-child(3){white-space:nowrap}
+.kartu-mutasi-table td:nth-child(4){min-width:0!important;white-space:normal;overflow-wrap:anywhere}
+.kartu-mutasi-table td:nth-child(5),
+.kartu-mutasi-table td:nth-child(6),
+.kartu-mutasi-table td:nth-child(7),
+.kartu-mutasi-table td:nth-child(8){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kartu-mutasi-table tbody tr:nth-child(even){background:var(--surface-soft,rgba(100,116,139,.035))}
+.kartu-mutasi-table tbody tr:hover{background:rgba(11,92,171,.055)}
+@media(max-width:760px){
+  .kartu-mutasi-table{min-width:860px}
+  .kartu-mutasi-table th,.kartu-mutasi-table td{padding:9px 10px;font-size:.78rem}
+}
