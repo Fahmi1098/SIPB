@@ -1587,15 +1587,15 @@ function exportSaldoOpnameExcel(){
     const rowNo=firstDataRow+i;
     qtyCols.forEach(col=>{
       const cell=ws[XLSX.utils.encode_cell({r:rowNo,c:col})];
-      if(cell&&typeof cell.v==='number')cell.z='#,##0;[Red]-#,##0;–';
+      if(cell&&typeof cell.v==='number')cell.z='#,##0;[Red]-#,##0;"-"';
     });
     const valueCell=ws[XLSX.utils.encode_cell({r:rowNo,c:14})];
-    if(valueCell)valueCell.z='"Rp" #,##0;[Red]("Rp" #,##0);–';
+    if(valueCell)valueCell.z='"Rp" #,##0;[Red]("Rp" #,##0);"-"';
     const dateCell=ws[XLSX.utils.encode_cell({r:rowNo,c:11})];
     if(dateCell&&dateCell.v&&String(dateCell.v).includes('/'))dateCell.z='@';
   }
   const summaryValueCell=ws['H8'];
-  if(summaryValueCell)summaryValueCell.z='"Rp" #,##0;[Red]("Rp" #,##0);–';
+  if(summaryValueCell)summaryValueCell.z='"Rp" #,##0;[Red]("Rp" #,##0);"-"';
   XLSX.utils.book_append_sheet(wb,ws,'Rincian Saldo');
   const summaryRows=[
     ['PEMERINTAH PROVINSI BANTEN'],
@@ -1631,7 +1631,7 @@ function exportSaldoOpnameExcel(){
   summary['!pageSetup']={orientation:'portrait',paperSize:9,fitToWidth:1,fitToHeight:1,scale:0};
   summary['!margins']={left:0.35,right:0.35,top:0.5,bottom:0.5,header:0.2,footer:0.2};
   ['B11','D20'].forEach(ref=>{if(summary[ref])summary[ref].z='"Rp" #,##0;[Red]("Rp" #,##0);–'});
-  for(let r=19;r<summaryRows.length;r++){const c=summary[XLSX.utils.encode_cell({r,c:3})];if(c)c.z='"Rp" #,##0;[Red]("Rp" #,##0);–';}
+  for(let r=19;r<summaryRows.length;r++){const c=summary[XLSX.utils.encode_cell({r,c:3})];if(c)c.z='"Rp" #,##0;[Red]("Rp" #,##0);"-"';}
   XLSX.utils.book_append_sheet(wb,summary,'Ringkasan');
   const year=range.from.slice(0,4),safe=range.label.replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
   XLSX.writeFile(wb,'Laporan_Saldo_Stock_Opname_'+safe+'_'+year+'.xlsx',{compression:true});
