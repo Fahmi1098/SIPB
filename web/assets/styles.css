@@ -6407,7 +6407,7 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
 .saldo-opname-filters label{min-width:0}
 .saldo-opname-filters input,.saldo-opname-filters select{width:100%;min-width:0}
 .saldo-opname-table-wrap{width:100%;overflow-x:auto}
-#saldoOpnameTable{min-width:1180px;font-variant-numeric:tabular-nums}
+#saldoOpnameTable{min-width:1320px;font-variant-numeric:tabular-nums}
 #saldoOpnameTable .num{text-align:right;white-space:nowrap}
 #saldoOpnameTable tfoot th{background:var(--surface-muted,#edf2f7);font-weight:800}
 .saldo-opname-breakdown{margin-top:14px}
@@ -6439,7 +6439,8 @@ tbody tr:hover{background:rgba(11,92,171,.045) !important}
   #saldoOpnameTable th:nth-child(11),#saldoOpnameTable td:nth-child(11),
   #saldoOpnameTable th:nth-child(13),#saldoOpnameTable td:nth-child(13){width:6%;text-align:right}
   #saldoOpnameTable th:nth-child(12),#saldoOpnameTable td:nth-child(12){width:7%}
-  #saldoOpnameTable th:nth-child(14),#saldoOpnameTable td:nth-child(14){width:10%;text-align:right}
+  #saldoOpnameTable th:nth-child(14),#saldoOpnameTable td:nth-child(14){width:6%;text-align:center}
+  #saldoOpnameTable th:nth-child(15),#saldoOpnameTable td:nth-child(15){width:10%;text-align:right}
   .saldo-opname-footnote{font-size:7pt!important}
 }
 
