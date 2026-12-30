@@ -1616,6 +1616,44 @@ function applySaldoOpnameFilter(){
     const status=item.is_archived?'Diarsipkan':endingQty<=0?'Habis':endingQty<=Number(item.stok_minimum||0)?'Menipis':'Aman';
     visible.push({item,openingQty,incomingQty,outgoingQty,adjustmentQty,endingQty,endingValue,latestOpname,opnameCount:opnameRows.length,status,sortCode:item.kode_barang||item.nama_barang||''});
   });
+  // Gabungkan master barang yang namanya sama, satuan dan kategorinya sama.
+  // Perhitungan tetap menjumlahkan mutasi dari seluruh ID master agar riwayat lama tidak hilang.
+  const groupedItems=new Map();
+  visible.forEach(row=>{
+    const groupKey=[
+      normalizeSearchText(row.item.nama_barang),
+      normalizeSearchText(row.item.satuan||''),
+      String(row.item.kategori_id??'')
+    ].join('|');
+    const current=groupedItems.get(groupKey);
+    if(!current){
+      groupedItems.set(groupKey,{
+        ...row,
+        item:{...row.item,kode_barang:row.item.kode_barang||'-'},
+        itemIds:[Number(row.item.id)]
+      });
+      return;
+    }
+    current.itemIds.push(Number(row.item.id));
+    current.item.kode_barang=[...new Set(String(current.item.kode_barang||'').split(' / ').concat(row.item.kode_barang||'-'))].join(' / ');
+    current.item.keterangan=[...new Set([current.item.keterangan,row.item.keterangan].filter(Boolean))].join(' / ');
+    ['openingQty','openingValue','incomingQty','outgoingQty','adjustmentQty','endingQty','endingValue'].forEach(key=>{
+      current[key]=(Number(current[key])||0)+(Number(row[key])||0);
+    });
+    current.opnameCount=(Number(current.opnameCount)||0)+(Number(row.opnameCount)||0);
+    if(row.latestOpname&&(!current.latestOpname||
+       String(row.latestOpname.tanggal_opname||'')>String(current.latestOpname.tanggal_opname||'')||
+       (row.latestOpname.tanggal_opname===current.latestOpname.tanggal_opname&&Number(row.latestOpname.id)>Number(current.latestOpname.id)))){
+      current.latestOpname=row.latestOpname;
+    }
+    current.item.stok_minimum=(Number(current.item.stok_minimum)||0)+(Number(row.item.stok_minimum)||0);
+    current.item.is_archived=!!current.item.is_archived&&!!row.item.is_archived;
+  });
+  visible.splice(0,visible.length,...groupedItems.values());
+  visible.forEach(row=>{
+    row.status=row.item.is_archived?'Diarsipkan':row.endingQty<=0?'Habis':
+      row.endingQty<=Number(row.item.stok_minimum||0)?'Menipis':'Aman';
+  });
   visible.sort((a,b)=>idCollator.compare(a.sortCode,b.sortCode)||idCollator.compare(a.item.nama_barang||'',b.item.nama_barang||''));
   window.__sipbVisibleSaldoOpname=visible;
   const body=$('saldoOpnameTable')?.tBodies?.[0];
